@@ -1,0 +1,74 @@
+[
+  {
+    "id": "services-1",
+    "title": "Personal Care Assistance",
+    "text": "Hands-on support with bathing, dressing, grooming, and toileting—delivered with dignity and respect.",
+    "points": [],
+    "play": "Turn the tap on or off",
+    "room": "bath",
+    "time": "07:00"
+  },
+  {
+    "id": "services-2",
+    "title": "Meal Preparation & Nutrition Monitoring",
+    "text": "Healthy, customized meals with close attention to dietary needs, hydration, and overall wellness.",
+    "points": [],
+    "play": "Toss the vegetables",
+    "room": "kitchen",
+    "time": "08:30"
+  },
+  {
+    "id": "services-3",
+    "title": "Medication Reminders",
+    "text": "Timely reminders to ensure adherence to prescribed routines (non-clinical support only).",
+    "points": [],
+    "play": "Open the pill box",
+    "room": "medicine",
+    "time": "09:00"
+  },
+  {
+    "id": "services-4",
+    "title": "Homemaker Services",
+    "text": "Light housekeeping, laundry, and home organization to maintain a clean, safe, and comfortable living environment.",
+    "points": [],
+    "play": "Spin the washer",
+    "room": "laundry",
+    "time": "10:30"
+  },
+  {
+    "id": "services-5",
+    "title": "Independent Living Skills Training (IDD)",
+    "text": "Support for daily living skills such as cooking, hygiene, budgeting, and routine management to promote independence.",
+    "points": [],
+    "play": "Shake the savings jars",
+    "room": "skills",
+    "time": "12:30"
+  },
+  {
+    "id": "services-6",
+    "title": "Social & Community Engagement",
+    "text": "Accompaniment to appointments, community activities, and social events to encourage inclusion and connection.",
+    "points": [],
+    "play": "Open or close the door",
+    "room": "door",
+    "time": "14:30"
+  },
+  {
+    "id": "services-7",
+    "title": "Companionship & Cognitive Support",
+    "text": "Engaging activities, meaningful conversations, and mental stimulation to reduce isolation and support cognitive function.",
+    "points": [],
+    "play": "Shuffle the puzzle",
+    "room": "living",
+    "time": "17:00"
+  },
+  {
+    "id": "services-8",
+    "title": "Dementia & Alzheimer’s Care",
+    "text": "Structured, safety-focused care designed to support memory, reduce confusion, and prevent wandering while improving quality of life.",
+    "points": [],
+    "play": "Open or close the curtains",
+    "room": "bedroom",
+    "time": "20:30"
+  }
+]

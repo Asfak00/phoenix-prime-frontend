@@ -1,0 +1,35 @@
+{
+  "hero": {
+    "title": "Compassionate Care for Every Stage of Life",
+    "lead": "Specialized Home Care",
+    "text": "Supporting individuals with Dementia, Alzheimer’s, and Developmental Disabilities through personalized, dignified, and safety-focused care at home.",
+    "button": "Contact Us",
+    "hint": "Scroll to come inside"
+  },
+  "intro": {
+    "title": "Specialized Dementia & Developmental Care",
+    "text": "Providing compassionate, clinically-informed non-medical home care for individuals with Alzheimer’s, Dementia, and Intellectual & Developmental Disabilities—focused on safety, independence, and quality of life."
+  },
+  "services": {
+    "title": "Our Services",
+    "button": "See all services",
+    "hint": "Choose a room to go inside",
+    "light": "Turn the lamp on or off"
+  },
+  "agency": {
+    "title": "About Our Agency",
+    "text": [
+      "Phoenix Prime Home Care Services is a dual-specialty non-medical home care agency focused on delivering highly specialized care for individuals with Dementia/Alzheimer’s and Intellectual or Developmental Disabilities (IDD).",
+      "Our approach is rooted in clinical insight and compassionate care, ensuring that every client receives support tailored to their cognitive, behavioral, and daily living needs."
+    ],
+    "button": "About Us"
+  },
+  "reviews": {
+    "title": "What Our Clients Say"
+  },
+  "closing": {
+    "title": "Get Compassionate, Specialized Care at Home",
+    "text": "Whether your loved one needs support with Dementia, Alzheimer’s, or Developmental Disabilities, our team is here to provide safe, personalized, and reliable care—right where it matters most.",
+    "button": "Contact Us"
+  }
+}

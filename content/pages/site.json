@@ -1,0 +1,54 @@
+{
+  "company": {
+    "name": "Phoenix Prime HCS",
+    "legalName": "Phoenix Prime Home Care Services, Inc.",
+    "tagline": "Specialized Dementia & Developmental Home Care",
+    "logo": {
+      "src": "/brand/logo.webp",
+      "alt": "Phoenix Prime Home Care Services, Inc."
+    },
+    "rights": "All rights reserved"
+  },
+  "contact": {
+    "email": "pphcs@phoenixprimehcs.com",
+    "phone": "",
+    "address": "",
+    "serviceArea": "",
+    "hours": ""
+  },
+  "menu": {
+    "links": [
+      {
+        "label": "Home",
+        "href": "/"
+      },
+      {
+        "label": "About Us",
+        "href": "/about"
+      },
+      {
+        "label": "Our Services",
+        "href": "/services"
+      },
+      {
+        "label": "Contact Us",
+        "href": "/contact"
+      }
+    ],
+    "contactButton": "Contact Us",
+    "callButton": "Call"
+  },
+  "seo": {
+    "title": "Phoenix Prime HCS | Specialized Dementia & Developmental Home Care",
+    "description": "Non-medical home care for people with Dementia, Alzheimer’s, and Developmental Disabilities. Personalized, dignified, safety-focused care at home.",
+    "shareImage": {
+      "src": "/photos/garden-portrait.webp",
+      "alt": "A caregiver with her arm around a smiling older man"
+    }
+  },
+  "opening": {
+    "on": true,
+    "hours": 24,
+    "skip": "Skip"
+  }
+}

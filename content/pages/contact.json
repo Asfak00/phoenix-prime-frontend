@@ -1,0 +1,26 @@
+{
+  "hero": {
+    "title": "Contact Us",
+    "infoTitle": "Contact Info",
+    "text": "Have questions or ready to get started? Our team is here to guide you through your care options and create a personalized plan that fits your needs."
+  },
+  "form": {
+    "title": "Write to us",
+    "name": "Your name",
+    "email": "Email",
+    "phone": "Phone",
+    "message": "How can we help?",
+    "button": "Send message",
+    "privacy": "Please keep medical details out of this form. We can talk about them safely in person or by phone.",
+    "thanksTitle": "Thank you. Your message has reached us.",
+    "thanksText": "Our team will read it and get back to you.",
+    "needName": "Please tell us your name",
+    "needReply": "Please leave an email or a phone number so we can answer",
+    "badEmail": "Please check the email address",
+    "needMessage": "Please write a few words",
+    "failed": "The message could not be sent. Please try again, or write to us by email.",
+    "sending": "Sending…",
+    "mailTitle": "Your email is ready to send",
+    "mailText": "Your email app opens with the message already written. Press send there to finish. If nothing opened, write to us at"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "hero": {
+    "title": "About Our Agency",
+    "text": [
+      "Phoenix Prime Home Care Services is a dual-specialty non-medical home care agency focused on delivering highly specialized care for individuals with Dementia/Alzheimer’s and Intellectual or Developmental Disabilities (IDD).",
+      "Our approach is rooted in clinical insight and compassionate care, ensuring that every client receives support tailored to their cognitive, behavioral, and daily living needs."
+    ],
+    "button": "Contact Us",
+    "photo": {
+      "src": "/photos/wheelchair-visit.webp",
+      "alt": "A carer in purple scrubs talking with a woman in a wheelchair"
+    }
+  },
+  "team": {
+    "title": "Meet Our Team"
+  }
+}

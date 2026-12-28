@@ -1,0 +1,36 @@
+{
+  "main": {
+    "title": "We Provide Specialized Home Care for Seniors & Adults with Disabilities",
+    "photoOne": {
+      "src": "/photos/garden-portrait.webp",
+      "alt": "A caregiver in blue scrubs with her arm around a smiling older man"
+    },
+    "photoTwo": {
+      "src": "/photos/ukulele.webp",
+      "alt": "A young man in a wheelchair playing the ukulele beside his carer"
+    },
+    "photoThree": {
+      "src": "/photos/holding-hands.webp",
+      "alt": "A daughter holding her older mother’s hands at the kitchen table"
+    }
+  },
+  "mission": {
+    "title": "Our Mission",
+    "text": "To deliver compassionate, specialized non-medical care that honors the dignity of seniors with memory loss and empowers adults with developmental disabilities to live safely and independently at home."
+  },
+  "vision": {
+    "title": "Our Vision",
+    "text": "To build a community where every individual—regardless of cognitive ability—experiences respect, purpose, and the joy of living fully in their own home."
+  },
+  "why": {
+    "title": "Why Choose Phoenix Prime HCS",
+    "items": [
+      "Specialized Dementia & Alzheimer’s Care",
+      "Experienced, Clinically-Informed Leadership",
+      "Personalized Care Plans for Every Client",
+      "Focus on Independence & Daily Living Skills (IDD)",
+      "Compassionate, Reliable Caregivers",
+      "Commitment to Safety, Dignity & Quality of Life"
+    ]
+  }
+}

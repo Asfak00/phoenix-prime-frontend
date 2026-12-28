@@ -1,0 +1,32 @@
+[
+  {
+    "id": "team-1",
+    "name": "George Mason",
+    "role": "Nurse",
+    "photo": {
+      "src": "/photos/george-mason.webp",
+      "alt": "George Mason"
+    },
+    "bio": ""
+  },
+  {
+    "id": "team-2",
+    "name": "Sarah P. Anderson",
+    "role": "Nurse",
+    "photo": {
+      "src": "/photos/sarah-anderson.webp",
+      "alt": "Sarah P. Anderson"
+    },
+    "bio": ""
+  },
+  {
+    "id": "team-3",
+    "name": "Shina T. William",
+    "role": "Nurse",
+    "photo": {
+      "src": "/photos/shina-william.webp",
+      "alt": "Shina T. William"
+    },
+    "bio": ""
+  }
+]
