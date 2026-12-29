@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { DayWalk } from "@/components/DayWalk";
+import { JoinLinks } from "@/components/JoinLinks";
 import { Closing, Mission, Reviews, Team, Why } from "@/components/Sections";
 import { Words } from "@/components/Words";
 import { getContent, getReviews, getServices, getTeam } from "@/content/source";
+import { getJoins } from "@/server/store";
 
 export default async function Home() {
-  const [{ home, mission, about }, services, reviews, team] = await Promise.all([getContent(), getServices(), getReviews(), getTeam()]);
+  const joins = getJoins(), [{ home, mission, about, site }, services, reviews, team] = await Promise.all([getContent(), getServices(), getReviews(), getTeam()]);
   return (
     <>
       <section className="scene hero" data-stop="hero"><div className="hold titled"><i className="shade is-low" data-veil="0.9" data-low="1" data-cue="-9 0.3s" aria-hidden />
         <h1 data-ink data-cue="-9 0.25s" data-far="8">{home.hero.title}</h1>
-        <div className="low" data-cue="-9 0.2s">{home.hero.lead && <p className="lead"><Words text={home.hero.lead} /></p>}<p><Words text={home.hero.text} from={3} /></p><div className="row"><Link href="/contact" className="btn btn-ember">{home.hero.button}</Link>{home.hero.hint && <span className="hint" aria-hidden><i />{home.hero.hint}</span>}</div></div>
+        <div className="low" data-cue="-9 0.2s">{home.hero.lead && <p className="lead"><Words text={home.hero.lead} /></p>}<p><Words text={home.hero.text} from={3} /></p><JoinLinks joins={joins} title={site.menu.bookTitle} contact={home.hero.button}>{home.hero.hint && <span className="hint" aria-hidden><i />{home.hero.hint}</span>}</JoinLinks></div>
       </div></section>
       <section className="scene flight" data-stop="flight"><div className="hold titled"><i className="shade is-low" data-veil="0.9" data-low="1" data-cue="0.04 0.14s" aria-hidden />
         <h2 data-ink data-cue="0.13 0.97" data-far="15">{home.intro.title}</h2><div className="low" data-cue="0.1 0.12s"><p><Words text={home.intro.text} /></p></div>
@@ -26,7 +28,7 @@ export default async function Home() {
       <Why data={mission} />
       <Reviews title={home.reviews.title} reviews={reviews} />
       <Team title={about.team.title} people={team} />
-      <Closing data={home.closing} />
+      <Closing data={home.closing} joins={joins} book={site.menu.bookTitle} />
     </>
   );
 }

@@ -1,0 +1,11 @@
+"use client";
+import { useEffect, useState, useTransition } from "react";
+import type { Saved } from "../actions";
+/** Keeps an unsaved copy of something, saves it, and warns before it gets lost. */
+export function useDraft<T>(start: T, store: (v: T) => Promise<Saved>) {
+  const [saved, setSaved] = useState(start), [draft, setDraft] = useState(start), [answer, setAnswer] = useState<Saved | null>(null), [busy, run] = useTransition(), changed = JSON.stringify(saved) !== JSON.stringify(draft);
+  useEffect(() => { if (!changed) return; const ask = (e: BeforeUnloadEvent) => e.preventDefault(), leave = (e: MouseEvent) => { const a = (e.target as Element).closest<HTMLAnchorElement>(".a-side a:not([target])"); if (a && !confirm("Leave without saving your changes?")) { e.preventDefault(); e.stopPropagation(); } }; addEventListener("beforeunload", ask); document.addEventListener("click", leave, true); return () => { removeEventListener("beforeunload", ask); document.removeEventListener("click", leave, true); }; }, [changed]);
+  const save = () => run(async () => { const was = draft; let r: Saved; try { r = await store(was); } catch { r = { ok: false, message: "Not saved. Check your connection and try again. If the website has just been updated, copy your changes and load this page again." }; } setAnswer(r); if (r.ok) setSaved(was); else if (r.errors) requestAnimationFrame(() => document.querySelector<HTMLElement>(".a-main [data-bad]")?.scrollIntoView({ block: "center" })); });
+  return { draft, setDraft, errors: answer?.errors ?? {}, bar: <div className="a-bar"><p role="status" className={answer && !answer.ok ? "a-bad" : undefined}>{busy ? "Saving…" : answer && !answer.ok ? answer.message : changed ? "You have changes that are not saved." : answer?.ok ? "Saved. The website shows it now." : "Everything is saved."}</p><button className="a-btn" type="button" disabled={!changed || busy} onClick={() => { setDraft(saved); setAnswer(null); }}>Discard changes</button><button className="a-btn is-main" type="button" disabled={!changed || busy} onClick={save}>Save</button></div> };
+}
+export function Bad({ m }: { m?: string }) { return m ? <span className="a-bad" data-bad="">{m}</span> : null; }

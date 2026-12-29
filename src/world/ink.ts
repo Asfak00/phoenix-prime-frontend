@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CLEAR, MARK, useEnv } from "./env";
+import { CLEAR, LETTER, MARK, useEnv } from "./env";
 
 /**
  * Titles and photographs that stand inside the 3D scene. The HTML keeps the real text and the real pictures (for search engines, screen readers
@@ -16,7 +16,7 @@ const LETTER_V = /* glsl */ `attribute vec4 aBox, aUv; attribute vec2 aSeed; uni
 void main(){
   float on = clamp(uShow * 1.9 - aSeed.x * 0.9, 0.0, 1.0); on = 1.0 - pow(1.0 - on, 3.0); float off = clamp(uGone * 1.7 - aSeed.y * 0.7, 0.0, 1.0); off *= off;
   vec2 mid = uAt + aBox.xy + aBox.zw * 0.5, q = (position.xy - 0.5) * aBox.zw; float turn = (1.0 - on) * (aSeed.y - 0.5) * 0.5 + off * (aSeed.x - 0.5) * 0.9;
-  /* the hand: letters near it lean back, step aside and glow */
+  /* the hand: letters near it lean back and step aside */
   vec2 d = (mid - uHand.xy) / uSize; float near = exp(-dot(d, d) * 1.15) * uHand.z, spin = clamp(d.x, -1.0, 1.0) * near * -0.95;
   /* a click: a wave runs through the title, and every letter it meets turns once around itself */
   float m = length(mid - uHit.xy) / uSize, w = uHit.w * smoothstep(0.0, 1.0, (uHit.z * 7.0 - m) / 4.6), wave = sin(w * 3.14159); spin += w * 6.28318;
@@ -24,12 +24,13 @@ void main(){
   vec2 px = mid + q + d / max(length(d), 0.3) * near * uSize * 0.1; px.y += (1.0 - on) * uSize * (0.55 + 0.35 * aSeed.y) - off * uSize * (0.5 + aSeed.y * 1.1) - wave * uSize * 0.3; px.x += off * uSize * (aSeed.y - 0.35) * 0.9; px.y += sin(uTime * 0.7 + aSeed.x * 6.0) * uSize * 0.006;
   vUv = mix(aUv.xy, aUv.zw, position.xy); vPx = px / uView.y; vOn = on; vOff = off; vY = position.y; vHot = near * 0.85 + wave + deep * near * 0.8; vSide = 1.0 - abs(c); gl_Position = put(px, (1.0 - on) * 0.55 - off * 0.25);
 }`;
-const LETTER_F = /* glsl */ `uniform sampler2D tInk; uniform vec2 uSunAt, uView; uniform vec3 uGlow, uSunCol; uniform float uNight, uTime, uDepthOnly; varying vec2 vUv, vPx; varying float vOn, vOff, vY, vHot, vSide; ${NOISE}
+const LETTER_F = /* glsl */ `uniform sampler2D tInk; uniform float uNight, uTime, uDepthOnly; varying vec2 vUv, vPx; varying float vOn, vOff, vY, vHot, vSide; ${NOISE}
 void main(){
   float soft = max((1.0 - vOn) * 4.6, vOff * 3.0), a = soft > 0.05 ? textureLod(tInk, vUv, soft).r : texture2D(tInk, vUv, -0.4).r; if (soft > 0.05) a = smoothstep(0.0, 1.0 - 0.25 * min(soft, 1.0), a);
   float n = n1(vPx * 34.0) * 0.5 + n1(vPx * 90.0) * 0.3 + n1(vPx * 210.0) * 0.2, edge = vOff * 1.35 - 0.12 - n; a *= smoothstep(0.03, -0.12, edge) * smoothstep(0.0, 0.55, vOn); if (a < 0.004) discard;
-  if (uDepthOnly > 0.5) { if (a < 0.5) discard; gl_FragColor = vec4(gl_FragCoord.w); return; }
-  float sun = exp(-length((vPx - uSunAt) * vec2(1.0, 1.2)) * 3.4); vec3 c = mix(vec3(1.0, 0.94, 0.83), vec3(1.0, 0.80, 0.58), smoothstep(0.25, 0.95, vY)) * mix(1.62, 1.35, uNight); c += uGlow * sun * 0.5; c = mix(c, vec3(2.9, 1.18, 0.3), clamp(vHot, 0.0, 1.0) * 0.8) * (1.0 - vSide * 0.35);
+  if (uDepthOnly > 0.5) { if (a < 0.08) discard; gl_FragColor = vec4(${LETTER.toFixed(1)}); return; }
+  /* plain, bright, even letters. No light around them: post.ts keeps glow, rays and soft focus away from everything marked LETTER */
+  vec3 c = vec3(1.0, 0.95, 0.86) * mix(2.1, 1.7, uNight); c = mix(c, vec3(2.3, 1.5, 0.42), clamp(vHot, 0.0, 1.0) * 0.6) * (1.0 - vSide * 0.35);
   c = mix(c, vec3(3.6, 0.95, 0.12), smoothstep(-0.42, -0.06, edge) * step(0.001, vOff)); gl_FragColor = vec4(c, a);
 }`;
 const PHOTO_V = /* glsl */ `uniform vec2 uBox; uniform vec3 uLean; uniform float uShow, uGone; varying vec2 vUv, vPx; ${DEPTH}
@@ -113,7 +114,7 @@ export class Ink {
 /** A deep plum shade behind the letters: on the side of the screen, or along its lower edge. It lies inside the scene, so letters and embers stay bright on it and no edge ever moves over the picture. */
 export class Veil {
   mesh: THREE.Mesh; private u = { uOn: { value: new THREE.Vector2() }, uTall: { value: 0 } }; private want = new Map<HTMLElement, [number, number]>();
-  constructor() { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, ...CLEAR, depthTest: false, vertexShader: `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.5, 1.0); }`, fragmentShader: `varying vec2 vUv; uniform vec2 uOn; uniform float uTall; void main(){ float up = 1.0 - smoothstep(0.34, 0.72, vUv.y), side = mix(1.0 - smoothstep(0.16, 0.74, vUv.x + (vUv.y - 0.5) * 0.06), up, uTall), low = mix(1.0 - smoothstep(0.2, 0.6, vUv.y + vUv.x * 0.24), up, uTall); float a = 1.0 - (1.0 - side * uOn.x) * (1.0 - low * uOn.y); if (a < 0.002) discard; gl_FragColor = vec4(0.0095, 0.0022, 0.017, a); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 22; this.mesh.visible = false; }
+  constructor() { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, ...CLEAR, depthTest: false, vertexShader: `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.5, 1.0); }`, fragmentShader: `varying vec2 vUv; uniform vec2 uOn; uniform float uTall; void main(){ float up = 1.0 - smoothstep(0.34, 0.72, vUv.y), side = mix(1.0 - smoothstep(0.28, 0.78, vUv.x + (vUv.y - 0.5) * 0.06), up, uTall), low = mix(1.0 - smoothstep(0.32, 0.68, vUv.y + vUv.x * 0.15), up, uTall); float a = 1.0 - (1.0 - side * uOn.x) * (1.0 - low * uOn.y); if (a < 0.002) discard; gl_FragColor = vec4(0.0095, 0.0022, 0.017, a); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 22; this.mesh.visible = false; }
   set(el: HTMLElement, dark: number, low = false) { if (dark) this.want.set(el, low ? [0, dark] : [dark, 0]); else this.want.delete(el); }
   tick(dt: number, tall: boolean) { let x = 0, y = 0; for (const [el, k] of this.want) if (el.isConnected) { x = Math.max(x, k[0]); y = Math.max(y, k[1]); } if (tall && x && y) { x = Math.max(x, y); y = 0; } const on = this.u.uOn.value, e = 1 - Math.exp(-dt * 4.2); on.x += (x - on.x) * e; on.y += (y - on.y) * e; this.u.uTall.value = tall ? 1 : 0; this.mesh.visible = on.x + on.y > 0.004; }
 }

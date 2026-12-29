@@ -3,12 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.13" },
   "scripts": {
     "dev": "next dev -p 3140",
     "build": "next build",
     "start": "next start -p 3140",
     "typecheck": "tsc --noEmit",
-    "images": "node scripts/prepare-images.mjs"
+    "images": "node scripts/prepare-images.mjs",
+    "admin:password": "node scripts/admin-password.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { SiteContent } from "@/content/types";
+import type { Join } from "@/server/store";
 import { NavSun, pieces } from "./navSun";
 import { goTo, goToRoom, stage } from "./Stage";
 
-export function Header({ site }: { site: SiteContent["site"] }) {
+export function Header({ site, joins }: { site: SiteContent["site"]; joins: Join[] }) {
   const path = usePathname(), [open, setOpen] = useState(false), nav = useRef<HTMLDivElement>(null), burger = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null), paper = useRef<HTMLCanvasElement>(null), sun = useRef<NavSun | null>(null), { company, contact, menu } = site, [first, ...rest] = (company.name || "").split(" "), tel = contact.phone.replace(/[^\d+]/g, "");
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
@@ -43,10 +44,11 @@ export function Header({ site }: { site: SiteContent["site"] }) {
       </Link>
       <div className={`menu${open ? " is-open" : ""}`} id="menu" ref={box}>
         <nav ref={nav} aria-label="Main">
-          {menu.links.filter((l) => l.href !== "/contact").map((l) => <Link key={l.href + l.label} href={l.href} onClick={go(l.href)} className="nav-link" data-spot="word" aria-label={l.label} aria-current={here(l.href) ? "page" : undefined}><span aria-hidden>{pieces(l.label).map((t, i) => <span className="key" key={i}>{t}</span>)}</span></Link>)}
+          {menu.links.filter((l) => joins.length || l.href !== "/contact").map((l) => <Link key={l.href + l.label} href={l.href} onClick={go(l.href)} className="nav-link" data-spot="word" aria-label={l.label} aria-current={here(l.href) ? "page" : undefined}><span aria-hidden>{pieces(l.label).map((t, i) => <span className="key" key={i}>{t}</span>)}</span></Link>)}
         </nav>
         {tel && <a className="btn btn-sun" href={`tel:${tel}`}>{menu.callButton} {contact.phone}</a>}
-        <Link href="/contact" onClick={go("/contact")} className="btn btn-ember" data-spot="solid" aria-current={here("/contact") ? "page" : undefined}>{menu.contactButton}</Link>
+        {joins.map((j) => <Link key={j.kind} href={`/join/${j.kind}`} onClick={go(`/join/${j.kind}`)} className={`btn ${j.kind === "nurse" ? "btn-sun" : "btn-ember"}`} data-spot="solid" aria-current={here(`/join/${j.kind}`) ? "page" : undefined}>{j.label}</Link>)}
+        {!joins.length && <Link href="/contact" onClick={go("/contact")} className="btn btn-ember" data-spot="solid" aria-current={here("/contact") ? "page" : undefined}>{menu.contactButton}</Link>}
         <canvas className="nav-sun" ref={paper} aria-hidden />
       </div>
       <button className="burger" ref={burger} aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}><span className="sr">{open ? "Close menu" : "Open menu"}</span><i /><i /></button>

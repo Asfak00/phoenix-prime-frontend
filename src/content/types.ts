@@ -12,7 +12,7 @@ export const pages = {
   site: z.object({
     company: z.object({ name: text, legalName: text, tagline: text, logo: img, rights: text }),
     contact: z.object({ email: text, phone: text, address: text, serviceArea: text, hours: text }),
-    menu: z.object({ links: z.array(link), contactButton: text, callButton: text }),
+    menu: z.object({ links: z.array(link), contactButton: text, callButton: text, /** Stands above the two buttons to the forms. */ bookTitle: z.string().default("Book a call with us") }),
     seo: z.object({ title: text, description: text, shareImage: img }),
     /** The logo animation. on: show it at all. hours: how long until the same visitor sees it again. */
     opening: z.object({ on: z.boolean().default(true), hours: z.number().min(0).default(24), skip: z.string().default("Skip") }).default({ on: true, hours: 24, skip: "Skip" }),

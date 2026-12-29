@@ -1,7 +1,8 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Img, Person, Review, SiteContent } from "@/content/types";
+import type { Join } from "@/server/store";
+import { JoinLinks } from "./JoinLinks";
 import { Words } from "./Words";
 
 /** A photograph that floats in the 3D scene. far: its distance in metres. drift: how fast it passes. */
@@ -55,11 +56,11 @@ export function Reviews({ title, reviews }: { title: string; reviews: Review[] }
   );
 }
 /** Last scene: the embers become the phoenix, and the next sun rises over the field. */
-export function Closing({ data }: { data: SiteContent["home"]["closing"] }) {
+export function Closing({ data, joins, book }: { data: SiteContent["home"]["closing"]; joins: Join[]; book: string }) {
   return (
     <section className="scene closing" data-stop="sunrise"><div className="hold titled"><i className="shade is-low" data-veil="0.88" data-low="1" data-cue="-0.2s 9" aria-hidden />
       <h2 data-ink data-cue="-0.12s 9" data-far="9">{data.title}</h2>
-      <div className="low" data-cue="-0.04s 9"><p><Words text={data.text} /></p><Link href="/contact" className="btn btn-ember">{data.button}</Link></div>
+      <div className="low" data-cue="-0.04s 9"><p><Words text={data.text} /></p><JoinLinks joins={joins} title={book} contact={data.button} /></div>
     </div></section>
   );
 }

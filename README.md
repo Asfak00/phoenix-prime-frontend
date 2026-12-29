@@ -1,12 +1,30 @@
 # Phoenix Prime website
 
-Frontend only. Next.js, GSAP and Three.js.
+Next.js, GSAP and Three.js, with a small dashboard for the two forms and the booked calls (SQLite, built into Node 22.13 or newer).
 
 | Command | What it does |
 |---|---|
 | `npm install` | once, after copying the project |
 | `npm run dev` | work on the site at http://localhost:3140 |
 | `npm run build` then `npm start` | the fast, final version, at the same address |
+
+## The dashboard, the forms and the calls
+
+`/join/nurse` and `/join/patient` are the two forms. A visitor picks a time for a call and answers the questions. Everything about them is changed at `/admin`:
+
+- **Requests**: the calls to make, all requests, status, private note, delete, download for Excel
+- **Nurse form, Patient form**: every field (type, answers, order, rules, error messages, "show only when"), all texts, the button on the website, and if a call must be booked
+- **Call times**: weekly hours, length, days off, time zone. The hours in the code (Monday to Friday, 9 to 5) are only a start
+
+First set a password: `npm run admin:password`. The same command changes it and signs everybody out.
+
+All of this is kept in one file, `data/phoenix.db` (or in `DATA_DIR`). So the site needs a server with a disk that stays, such as a VPS. On hosts that throw files away after each start (Vercel, Netlify) requests would get lost. Build and start with the same `DATA_DIR`, run one copy of the site, and back up the folder: it holds personal data. Behind a proxy, let the proxy set `X-Forwarded-For`, the limit against robots uses it. No emails are sent: new requests are only seen in the dashboard.
+
+| File | What it is |
+|---|---|
+| `src/forms` | the shape of a form, its rules (the same in the browser and on the server), call times, the forms before the first change |
+| `src/server` | database, requests, login |
+| `src/app/admin`, `src/app/api` | the dashboard, and the addresses the forms send to |
 
 ## Where the content is
 

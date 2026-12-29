@@ -12,7 +12,7 @@
   "contact": {
     "email": "pphcs@phoenixprimehcs.com",
     "phone": "",
-    "address": "",
+    "address": "324 Raritan Ave, Suite 116\nHighland Park, NJ, 08904",
     "serviceArea": "",
     "hours": ""
   },
@@ -36,7 +36,8 @@
       }
     ],
     "contactButton": "Contact Us",
-    "callButton": "Call"
+    "callButton": "Call",
+    "bookTitle": "Book a call with us"
   },
   "seo": {
     "title": "Phoenix Prime HCS | Specialized Dementia & Developmental Home Care",

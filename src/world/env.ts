@@ -101,6 +101,8 @@ export const CLEAR = { ...keep, blendDst: THREE.OneMinusSrcAlphaFactor } as cons
 /** Light that is added: sparks, dust, beams. */
 export const SHINE = { ...keep, blendDst: THREE.OneFactor } as const;
 /** Changes no colour, only says how near the thing is. For letters and photographs, whose own fourth number is opacity. */
+/** What the letters of a title write as their fourth number. No real thing comes so near (the camera sees from 0.08 m, so 12.5 is the most), so post.ts knows them by it. */
+export const LETTER = 100;
 export const MARK = { ...keep, depthWrite: true, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } as const;
 
 /** Rolling ground. The same function places every flower, the house and the camera. */
