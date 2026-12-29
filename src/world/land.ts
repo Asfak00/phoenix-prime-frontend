@@ -189,7 +189,7 @@ function sunflowers(small: boolean) {
   /* the field also comes up to the garden on both sides, in soft curves, so the house stands between flowers */
   for (let cx = -18; cx < 18; cx += size) for (const cz of [-2.5, 6.5]) plant(cx, cz, beside, (x, z) => z >= Math.min(front(x), 15.5) || Math.abs(x) < 4.6 + (z - 6.5) * -0.12 + Math.sin(z * 0.9) * 0.5 || z < Math.max(1.5, 13.4 - (Math.abs(x) - 4) * 0.95) + Math.sin(x * 0.8) * 0.6, 1.25);
   const near = small ? 7 : 11, mid = small ? 24 : 42;
-  return { group, uniforms, cull(cam: THREE.Vector3) { for (const c of chunks) { const d = c.center.distanceTo(cam) - c.radius * 0.5, l = d < near ? 0 : d < mid ? 1 : 2; c.mesh.forEach((m, i) => { m.visible = i === l; }); } } };
+  return { group, uniforms, cull(cam: THREE.Vector3) { for (const c of chunks) { const d = c.center.distanceTo(cam) - c.radius * 0.5, l = d < near ? 0 : d < mid ? 1 : 2; c.mesh.forEach((m, i) => { m.visible = i === l; m.renderOrder = 1 + d * 0.001; }); } } };
 }
 
 /* ---------- trees and grass by the house ---------- */
@@ -242,6 +242,8 @@ function grass(small: boolean) {
 
 export function makeLand(small: boolean) {
   const group = new THREE.Group(), flowers = sunflowers(small);
-  group.add(ground(small), hills(), flowers.group, trees(small), grass(small));
+  /* Near things are drawn first, so the ground and the hills are only worked out where they can be seen: people, house and phoenix 0, flowers 1 (the nearest first), then these, the sky last (10). */
+  const base = ground(small), far = hills(), wood = trees(small), lawn = grass(small); lawn.renderOrder = 2; wood.children.forEach((o) => o.traverse((q) => { q.renderOrder = 3; })); base.renderOrder = 4; far.children.forEach((o) => { o.renderOrder = 5; });
+  group.add(base, far, flowers.group, wood, lawn);
   return { group, flowers };
 }

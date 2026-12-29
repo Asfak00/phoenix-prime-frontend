@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { env, useEnv, OUT } from "./env";
+import { env, OUT_CLEAR, SHINE, useEnv } from "./env";
 import { Feathers } from "./phoenix";
 
 /** One feather the phoenix lets fall. It drifts from room to room, and where it lands, something begins. */
@@ -7,8 +7,8 @@ export class Guide {
   group = new THREE.Group(); private f: Feathers; private root = { value: new THREE.Matrix4() }; private halo: THREE.Mesh; private halfway = new THREE.Vector3(); private last = new THREE.Vector3(); private speed = new THREE.Vector3();
   constructor() {
     this.f = new Feathers(1, 16, { ...useEnv(), uRoot: this.root, uEmber: { value: 0.75 } }); this.f.look(0, { len: 0.36, wide: 0.105, tip: 0.12, c: [new THREE.Color("#7a1a6a"), new THREE.Color("#e4501a"), new THREE.Color("#ffc23a")] }); new THREE.Matrix4().setPosition(-0.18, 0, 0).toArray(this.f.m.array, 0); this.f.shape.setZ(0, 0.32);
-    this.halo = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uOn: { value: 1 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec4 p = viewMatrix * vec4(modelMatrix[3].xyz, 1.0); p.xy += position.xy; p.z += 0.02; gl_Position = projectionMatrix * p; }`,
-      fragmentShader: `varying vec2 vUv; uniform float uOn; void main(){ float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.5, 0.14) * pow(max(1.0 - r, 0.0), 2.6) * 0.34 * uOn, 1.0); ${OUT} }` })); this.halo.frustumCulled = false;
+    this.halo = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.ShaderMaterial({ ...SHINE, uniforms: { uOn: { value: 1 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec4 p = viewMatrix * vec4(modelMatrix[3].xyz, 1.0); p.xy += position.xy; p.z += 0.02; gl_Position = projectionMatrix * p; }`,
+      fragmentShader: `varying vec2 vUv; uniform float uOn; void main(){ float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.5, 0.14) * pow(max(1.0 - r, 0.0), 2.6) * 0.34 * uOn, 1.0); ${OUT_CLEAR} }` })); this.halo.frustumCulled = false;
     this.group.add(this.f.mesh, this.halo);
   }
   tick(p: number[], time: number, dt: number) {
@@ -24,11 +24,11 @@ export class Sparks {
   points: THREE.Points; private a: Float32Array; private b: Float32Array; private c: Float32Array; private next = 0; private now = 0; private owed = 0; private was = new THREE.Vector3(); private g = new THREE.BufferGeometry(); private u = { ...useEnv(), uPx: { value: 1 }, uNow: { value: 0 } };
   constructor(private n = 900) {
     this.a = new Float32Array(n * 4).fill(-99); this.b = new Float32Array(n * 4).fill(1); this.c = new Float32Array(n * 2); this.g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); this.g.setAttribute("aAt", new THREE.BufferAttribute(this.a, 4)); this.g.setAttribute("aGo", new THREE.BufferAttribute(this.b, 4)); this.g.setAttribute("aLook", new THREE.BufferAttribute(this.c, 2)); for (const k of ["aAt", "aGo", "aLook"]) (this.g.attributes[k] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
-    this.points = new THREE.Points(this.g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.u,
+    this.points = new THREE.Points(this.g, new THREE.ShaderMaterial({ ...SHINE, uniforms: this.u,
       vertexShader: /* glsl */ `attribute vec4 aAt, aGo; attribute vec2 aLook; uniform float uPx, uNow, uNight; varying vec3 vC; void main(){ float t = (uNow - aAt.w) / aGo.w; if (t < 0.0 || t > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; } float age = uNow - aAt.w, s = aLook.y; vec3 p = aAt.xyz + aGo.xyz * (1.0 - exp(-age * 1.5)) / 1.5;
         p += vec3(sin(age * 2.3 + s * 40.0), 0.0, cos(age * 1.9 + s * 60.0)) * 0.11 * age * aLook.x; p.y += age * age * 0.07 * aLook.x; vec4 q = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * q; gl_PointSize = clamp(uPx * 0.030 * aLook.x * (0.35 + 0.65 * (1.0 - t)) * (0.6 + 0.4 * sin(age * (9.0 + s * 9.0) + s * 30.0)) / max(-q.z, 0.1), 0.8, 60.0);
         vec3 c = mix(vec3(1.0, 0.72, 0.30), vec3(1.0, 0.20, 0.03), smoothstep(0.0, 0.6, t)); vC = c * (1.0 - t) * smoothstep(0.0, 0.06, t + 0.02) * mix(2.6, 2.0, uNight); }`,
-      fragmentShader: /* glsl */ `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC * pow(1.0 - r, 1.6), 1.0); ${OUT} }` })); this.points.frustumCulled = false; this.points.renderOrder = 27;
+      fragmentShader: /* glsl */ `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC * pow(1.0 - r, 1.6), 1.0); ${OUT_CLEAR} }` })); this.points.frustumCulled = false; this.points.renderOrder = 27;
   }
   private put(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number) { const i = this.next++ % this.n; this.a.set([x, y, z, this.now - Math.random() * 0.016], i * 4); this.b.set([vx, vy, vz, life], i * 4); this.c.set([size, Math.random()], i * 2); this.dirty = true; } private dirty = false;
   /** A handful of sparks that fly out from one point. big: bigger and faster for places far away. */

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LIGHT, OUT, rand, useEnv } from "./env";
+import { CLEAR, LIGHT, OUT, OUT_CLEAR, rand, SHINE, useEnv } from "./env";
 
 /** The sea of clouds between the field and the house. Soft lit puffs, painted once into a small picture. */
 function puffs(renderer: THREE.WebGLRenderer) {
@@ -21,7 +21,7 @@ export class Clouds {
     this.u = { ...useEnv(), tPuff: { value: this.map.texture }, uOn: { value: 0 }, uSplit: { value: 14 } };
     /* drawn in two halves, behind and in front of the letters */
     for (const near of [0, 1]) {
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, defines: { NEAR: near }, uniforms: this.u,
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...CLEAR, defines: { NEAR: near }, uniforms: this.u,
         vertexShader: /* glsl */ `attribute vec4 aAt, aLook; uniform float uTime, uSplit; varying vec2 vUv, vTurn; varying vec3 vP; varying float vA, vTop;
         void main(){ vec3 c = aAt.xyz; c.x += sin(uTime * 0.05 + aLook.w * 6.0) * 2.4 + uTime * 0.12; float d = -(viewMatrix * vec4(c, 1.0)).z; vA = aLook.z * smoothstep(1.5, 9.0, d);
           if (d < 0.5 || (NEAR == 1) != (d < uSplit)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -30,7 +30,7 @@ export class Clouds {
         fragmentShader: /* glsl */ `varying vec2 vUv, vTurn; varying vec3 vP; varying float vA, vTop; uniform sampler2D tPuff; uniform float uOn; uniform vec3 uCloudLit, uCloudDark; ${LIGHT}
         void main(){ vec3 t = texture2D(tPuff, vUv).rgb; float a = t.r * vA * uOn; if (a < 0.004) discard; vec3 v = normalize(vP - cameraPosition); vec2 g = (t.gb - 0.5) * 2.0; g = vec2(g.x * vTurn.x - g.y * vTurn.y, g.x * vTurn.y + g.y * vTurn.x); vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
           float side = dot(uSunDir, right), lit = clamp(0.30 + g.y * 1.25 + g.x * side * 1.1 + vTop * 0.34, 0.0, 1.0), s = max(dot(v, uSunDir), 0.0), thin = 1.0 - t.r;
-          vec3 c = mix(uCloudDark * 0.42, uCloudLit * 0.74, lit * lit) + uSunCol * (pow(s, 8.0) * (0.02 + thin * 0.20) + pow(s, 60.0) * thin * 0.8) + uSunCol * lit * lit * 0.05; gl_FragColor = vec4(air(c, vP, cameraPosition), a * 0.94); ${OUT} }` }));
+          vec3 c = mix(uCloudDark * 0.42, uCloudLit * 0.74, lit * lit) + uSunCol * (pow(s, 8.0) * (0.02 + thin * 0.20) + pow(s, 60.0) * thin * 0.8) + uSunCol * lit * lit * 0.05; gl_FragColor = vec4(air(c, vP, cameraPosition), a * 0.94); ${OUT_CLEAR} }` }));
       m.frustumCulled = false; m.renderOrder = near ? 26 : 21; this.group.add(m);
     }
   }
@@ -45,9 +45,9 @@ export class Air {
   constructor(small: boolean) {
     const r = rand(61), seeds = (n: number, k: number) => Float32Array.from({ length: n * k }, () => r()), n = small ? 150 : 320, g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(seeds(n, 3), 3)); g.setAttribute("aS", new THREE.BufferAttribute(seeds(n, 1), 1));
     const wrap = `uniform float uTime, uBox; vec3 wrap(vec3 s, vec3 wind){ return mod(s * uBox + wind - cameraPosition, uBox) - uBox * 0.5 + cameraPosition; }`;
-    const dust = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.u,
+    const dust = new THREE.Points(g, new THREE.ShaderMaterial({ ...SHINE, uniforms: this.u,
       vertexShader: /* glsl */ `attribute float aS; uniform float uPx; varying float vA, vS; ${wrap} void main(){ vec3 k = vec3(1.0) / 14.0 * uBox; vec3 p = wrap(position, vec3(uTime * 0.35 + sin(uTime * 0.5 + aS * 30.0) * 0.5, sin(uTime * 0.37 + aS * 50.0) * 0.6 + uTime * 0.05, cos(uTime * 0.31 + aS * 20.0) * 0.5) * k); vec4 q = viewMatrix * vec4(p, 1.0); float d = -q.z / uBox; vA = smoothstep(0.02, 0.10, d) * smoothstep(0.5, 0.3, d) * (0.45 + 0.55 * sin(uTime * (0.8 + aS) + aS * 40.0)); vS = aS; gl_PointSize = clamp(uPx * (0.010 + 0.014 * aS * aS) * uBox / 14.0 / max(-q.z, 0.05), 1.4, 46.0); gl_Position = projectionMatrix * q; }`,
-      fragmentShader: /* glsl */ `varying float vA, vS; uniform float uOn, uNight; uniform vec3 uSunCol; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; vec3 c = mix(uSunCol * 0.42 + vec3(0.12, 0.08, 0.03), vec3(1.5, 0.52, 0.12), uNight * 0.85); gl_FragColor = vec4(c * smoothstep(1.0, 0.15, r) * max(vA, 0.0) * uOn, 1.0); ${OUT} }` })); dust.frustumCulled = false; dust.renderOrder = 28;
+      fragmentShader: /* glsl */ `varying float vA, vS; uniform float uOn, uNight; uniform vec3 uSunCol; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; vec3 c = mix(uSunCol * 0.42 + vec3(0.12, 0.08, 0.03), vec3(1.5, 0.52, 0.12), uNight * 0.85); gl_FragColor = vec4(c * smoothstep(1.0, 0.15, r) * max(vA, 0.0) * uOn, 1.0); ${OUT_CLEAR} }` })); dust.frustumCulled = false; dust.renderOrder = 28;
     const m = small ? 26 : 54, p = new THREE.InstancedBufferGeometry(), leaf = new THREE.PlaneGeometry(1, 1, 1, 3), at = leaf.attributes.position as THREE.BufferAttribute; for (let i = 0; i < at.count; i++) { const y = at.getY(i) + 0.5, w = [0.12, 0.42, 0.36, 0.02][Math.round(y * 3)]; at.setXYZ(i, Math.sign(at.getX(i)) * w, y - 0.5, 0.22 * Math.sin(y * 3.1)); } leaf.computeVertexNormals(); p.index = leaf.index; p.setAttribute("position", at); p.setAttribute("normal", leaf.attributes.normal); p.setAttribute("aAt", new THREE.InstancedBufferAttribute(seeds(m, 3), 3)); p.setAttribute("aS", new THREE.InstancedBufferAttribute(seeds(m, 1), 1)); p.instanceCount = m;
     this.petals = new THREE.Mesh(p, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: this.u,
       vertexShader: /* glsl */ `attribute vec3 aAt; attribute float aS; uniform float uPetal; varying vec3 vP, vN; varying float vT; ${wrap} vec3 rot(vec3 v, float a, float b){ v = vec3(v.x, cos(a) * v.y - sin(a) * v.z, sin(a) * v.y + cos(a) * v.z); return vec3(cos(b) * v.x + sin(b) * v.z, v.y, -sin(b) * v.x + cos(b) * v.z); }

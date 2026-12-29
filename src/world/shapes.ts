@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { OUT, rand, useEnv } from "./env";
+import { OUT_CLEAR, rand, SHINE, useEnv } from "./env";
 
 /** Embers from the chimney that gather into pictures: a heart, a home, a key… One texture row block per picture, the graphics chip does the rest. */
 export const SHAPES = ["stream", "heart", "home", "mind", "phoenix", "plan", "key", "people", "shield", "flower", "stars"] as const;
@@ -39,9 +39,9 @@ export class Embers {
   constructor(small: boolean, private bird: (n: number) => Float32Array) {
     this.n = small ? 13000 : 34000; this.rows = Math.ceil(this.n / this.W); this.n = this.rows * this.W; this.data = new Float32Array(this.W * this.rows * SHAPES.length * 4); this.tex = new THREE.DataTexture(this.data, this.W, this.rows * SHAPES.length, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
     const g = new THREE.BufferGeometry(), id = new Float32Array(this.n * 3); for (let i = 0; i < this.n; i++) id.set([i % this.W, Math.floor(i / this.W), this.r()], i * 3); g.setAttribute("position", new THREE.BufferAttribute(id, 3));
-    this.u = { ...useEnv(), tAt: { value: this.tex }, uRows: { value: this.rows }, uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 1 }, uAt: { value: this.at }, uRoot: { value: this.root }, uSize: { value: this.size }, uSpin: { value: 0 }, uPx: { value: 500 }, uPower: { value: 0 }, uHand: { value: new THREE.Vector4(0, 0, 0, 0) }, uBang: { value: 0 }, uDot: { value: small ? 1.3 : 1 } };
-    this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.u,
-      vertexShader: /* glsl */ `uniform sampler2D tAt; uniform float uTime, uRows, uFrom, uTo, uMix, uSize, uSpin, uPx, uPower, uBang, uDot; uniform vec3 uAt, uRoot; uniform vec4 uHand; varying vec3 vC;
+    this.u = { ...useEnv(), tAt: { value: this.tex }, uRows: { value: this.rows }, uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 1 }, uAt: { value: this.at }, uRoot: { value: this.root }, uSize: { value: this.size }, uSpin: { value: 0 }, uPx: { value: 500 }, uPower: { value: 0 }, uHand: { value: new THREE.Vector4(0, 0, 0, 0) }, uBang: { value: 0 }, uDot: { value: small ? 1.3 : 1 }, uGain: { value: 1 } };
+    this.points = new THREE.Points(g, new THREE.ShaderMaterial({ ...SHINE, uniforms: this.u,
+      vertexShader: /* glsl */ `uniform sampler2D tAt; uniform float uTime, uRows, uFrom, uTo, uMix, uSize, uSpin, uPx, uPower, uBang, uDot, uGain; uniform vec3 uAt, uRoot; uniform vec4 uHand; varying vec3 vC;
       vec3 swirl(vec3 p){ return vec3(sin(p.y * 1.7 + uTime * 0.5) + cos(p.z * 2.1 - uTime * 0.3), sin(p.z * 1.9 + uTime * 0.4) + cos(p.x * 1.6 + uTime * 0.35), sin(p.x * 2.2 - uTime * 0.45) + cos(p.y * 1.8 + uTime * 0.25)) * 0.5; }
       float ha(float n){ return fract(sin(n) * 43758.5453); } vec3 stream(float s){ float t = fract(uTime * 0.045 * (0.6 + ha(s * 311.0) * 0.8) + ha(s * 917.0)), r = sqrt(ha(s * 127.0)), g = ha(s * 269.0) * 6.2832; vec3 o = vec3(cos(g) * r, 0.0, sin(g) * r), a = uRoot + o * 0.16, b = uAt + (o * 0.9 + vec3(0.0, 0.5 + ha(s * 77.0) * 0.8, 0.0)) * uSize; float w = 0.35 + t * 1.6; return mix(a, b, t * t * 0.45 + t * 0.55) + vec3(sin(t * 6.0 - uTime * 0.35) * w + o.x * w * 0.7, 0.0, cos(t * 5.0 - uTime * 0.3) * w * 0.6 + o.z * w * 0.7) * smoothstep(0.0, 0.25, t); }
       vec3 where(float k, float s){ vec3 o; if (k < 0.5) o = stream(s); else { vec3 p = texelFetch(tAt, ivec2(int(position.x), int(position.y + k * uRows)), 0).xyz; float c = cos(uSpin), q = sin(uSpin); p.xz = mat2(c, q, -q, c) * p.xz; o = uAt + p * uSize; } return o; }
@@ -49,8 +49,8 @@ export class Embers {
         p += z * uSize * (free * 0.55 + 0.012 + 0.05 * step(0.965, s)); if (uTo < 0.5) p += z * 0.2; p.y += free * uSize * 0.25 * s; p += normalize(p - uAt + 0.001) * uBang * uSize * (0.35 + s * 0.9) + z * uBang * uSize * 0.4;
         if (uHand.w > 0.01) { vec3 d = p - uHand.xyz; float l = length(d.xy); p.xy += d.xy / max(l, 0.05) * uSize * 0.26 * uHand.w * exp(-l * l / (uSize * uSize * 0.07)); p.z += uHand.w * exp(-l * l / (uSize * uSize * 0.05)) * uSize * 0.3; }
         vec4 q = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * q; float big = step(0.965, s), tw = 0.62 + 0.38 * sin(uTime * (1.2 + s * 2.6) + s * 80.0); gl_PointSize = clamp(uPx * uDot * uSize * (0.0066 + 0.0055 * fract(s * 13.7) + 0.013 * big) / max(-q.z, 0.1), 1.0, 26.0);
-        float up = clamp((p.y - uAt.y) / uSize * 0.5 + 0.5, 0.0, 1.0); vec3 c = mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.62, 0.20), fract(s * 5.3) * 0.75 + up * 0.25); c = mix(c, vec3(1.0, 0.86, 0.6), big * 0.7); vC = c * tw * uPower * (0.62 + 0.8 * free + 2.6 * big) * (uTo < 0.5 && uMix > 0.99 ? 0.8 : 1.0); }`,
-      fragmentShader: /* glsl */ `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC * pow(1.0 - r, 1.3), 1.0); ${OUT} }` })); this.points.frustumCulled = false; this.points.renderOrder = 27; this.points.visible = false;
+        float up = clamp((p.y - uAt.y) / uSize * 0.5 + 0.5, 0.0, 1.0); vec3 c = mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.62, 0.20), fract(s * 5.3) * 0.75 + up * 0.25); c = mix(c, vec3(1.0, 0.86, 0.6), big * 0.7); vC = c * tw * uPower * uGain * (0.62 + 0.8 * free + 2.6 * big) * (uTo < 0.5 && uMix > 0.99 ? 0.8 : 1.0); }`,
+      fragmentShader: /* glsl */ `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC * pow(1.0 - r, 1.3), 1.0); ${OUT_CLEAR} }` })); this.points.frustumCulled = false; this.points.renderOrder = 27; this.points.visible = false;
   }
   private make(k: ShapeKey) { if (this.made.has(k)) return; this.made.add(k); const p = solid(k, this.n, this.r, this.bird), row = SHAPES.indexOf(k) * this.rows * this.W * 4; for (let i = 0; i < this.n; i++) { this.data[row + i * 4] = p[i * 3]; this.data[row + i * 4 + 1] = p[i * 3 + 1]; this.data[row + i * 4 + 2] = p[i * 3 + 2]; } this.tex.needsUpdate = true; }
   /** Prepares the pictures a page needs, one per quiet moment. */
@@ -61,7 +61,10 @@ export class Embers {
   tick(dt: number, px: number, spin: number, hand: THREE.Vector3 | null) {
     const u = this.u, want = SHAPES.indexOf(this.queue); u.uPower.value += (this.power - u.uPower.value) * (dt ? 1 - Math.exp(-dt * 2.6) : 1); this.points.visible = u.uPower.value > 0.01; if (!this.points.visible) { if (u.uTo.value !== want) this.to(this.queue, true); return; }
     if (u.uTo.value !== want && u.uMix.value >= 1) { this.make(this.queue); u.uFrom.value = u.uTo.value; u.uTo.value = want; u.uMix.value = 0; } u.uMix.value = Math.min(1, u.uMix.value + (dt / 1.5) * (u.uTo.value !== want ? 3 : 1));
-    this.hit = Math.max(0, this.hit - dt / 1.5); const x = 1 - this.hit; u.uBang.value = this.hit > 0 ? Math.sin(Math.PI * Math.pow(x, 0.55)) * 0.9 : 0; u.uSpin.value = spin; u.uPx.value = px; u.uSize.value = this.size;
+    this.hit = Math.max(0, this.hit - dt / 1.5); const x = 1 - this.hit; u.uBang.value = this.hit > 0 ? Math.sin(Math.PI * Math.pow(x, 0.55)) * 0.9 : 0; u.uSpin.value = spin; u.uPx.value = px;
+    /* The small phoenix packs all its sparks into one spot, and painting them over each other is slow. Fewer and brighter ones look the same. */
+    if (this.n > 20000) { const bird = SHAPES.indexOf("phoenix"), m = u.uTo.value === bird ? u.uMix.value : u.uFrom.value === bird ? 1 - u.uMix.value : 0; this.points.geometry.setDrawRange(0, Math.round(this.n * (1 - 0.42 * m))); u.uGain.value = 1 + 0.5 * m; }
+    u.uSize.value = this.size;
     const h = u.uHand.value; if (hand) { h.x = hand.x; h.y = hand.y; h.z = hand.z; } h.w += ((hand ? 1 : 0) - h.w) * (1 - Math.exp(-dt * 5));
   }
   dispose() { this.tex.dispose(); }

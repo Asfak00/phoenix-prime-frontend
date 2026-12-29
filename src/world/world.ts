@@ -42,11 +42,11 @@ export class World {
   private r: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(36, 1, 0.08, 900); private land; private sky; private bird: Phoenix; private guide = new Guide(); private sparks: Sparks; private house = new House(); private cast: Cast; private post: Post; private clouds: Clouds; private airy: Air; private embers: Embers; readonly ink = new Ink(); readonly veil = new Veil(); private lens: Lens = { focus: 10, near: 5, blur: 0, far: 1, glow: 0.1, rays: 0, dim: 0, sun: new THREE.Vector3(), wave: new THREE.Vector4(0, 0, 9, 0) }; private forms: { s: number; k: ShapeKey; power: number }[] = []; private flow = 0;
   private w = 1; private h = 1; private free: Free = { x: 0, y: 0, w: 1, h: 1 }; private stops: Stop[] = []; private track = new Track([]); private birds = new Track([]); private guides = new Track([]);
   private s = 0; private goal = 0; private v: number[] = []; private b: number[] = []; private g: number[] = []; private from: { v: number[]; b: number[]; g: number[] } | null = null; private blend = 0; private time = 0;
-  private mouse = new THREE.Vector2(); private aim = new THREE.Vector2(); private dpr: number; private most = 1; private least = 0.7; private slow = 0; private calmFor = 0; private patience = 8; private raised = false; private frames = 0; private spent = 0; private m4 = new THREE.Matrix4(); private joy = 0; private drawn = false;
+  private mouse = new THREE.Vector2(); private aim = new THREE.Vector2(); private dpr: number; private most = 1; private least = 0.7; /** Below this, sharpness is only given up for a scroll that really stutters. */ private fair = 1; private steps: number[] = []; private slow = 0; private calmFor = 0; private patience = 16; private raised = false; private frames = 0; private spent = 0; private m4 = new THREE.Matrix4(); private joy = 0; private drawn = false;
   active = true; ready = false; onReady?: () => void;
 
   constructor(canvas: HTMLCanvasElement, private small: boolean, private still: boolean) {
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "high-performance" }); this.r.toneMapping = THREE.NoToneMapping; this.dpr = this.most = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.3); this.least = Math.min(this.most, small ? 0.8 : 0.7); this.r.setPixelRatio(this.dpr); this.r.info.autoReset = false; this.post = new Post(this.r, small);
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "high-performance" }); this.r.toneMapping = THREE.NoToneMapping; this.dpr = this.most = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.3); this.least = Math.min(this.most, small ? 0.8 : 0.7); this.fair = small ? 1.25 : 1; this.r.setPixelRatio(this.dpr); this.r.info.autoReset = false; this.post = new Post(this.r, small);
     this.sky = makeSky(this.r, small); this.land = makeLand(small); this.bird = new Phoenix(small); this.clouds = new Clouds(this.r, small); this.airy = new Air(small); this.sparks = new Sparks(small ? 500 : 1000); this.embers = new Embers(small, (n) => this.bird.cloud(n)); this.embers.at.copy(SKY); this.cast = new Cast(this.house, small);
     this.scene.add(this.house.group, this.cast.group, this.land.group, this.sky.mesh, this.bird.group, this.sparks.points, this.guide.group, this.clouds.group, this.airy.group, this.embers.points, this.ink.group, this.veil.mesh); this.scene.matrixWorldAutoUpdate = true;
   }
@@ -241,11 +241,15 @@ export class World {
   private draw() { this.r.info.reset(); this.post.render(this.scene, this.cam, this.lens, this.time); }
   private formAt() { let f = this.forms[0] ?? { s: 0, k: "stream" as ShapeKey, power: 0 }; for (const x of this.forms) if (this.s >= x.s) f = x; return f; }
   /** If the device cannot keep up, draw fewer pixels first. Sharpness goes down a little, motion stays smooth. */
-  /** Keeps the scroll smooth: a slow device gets fewer pixels, and gets them back when it is quiet again. Every try that fails doubles the wait for the next one. */
+  /**
+   * Keeps the scroll smooth: a slow device gets fewer pixels, and gets them back when nobody scrolls and it is quiet again. Every try that fails doubles the wait for the next one.
+   * The aim is 60 pictures a second. Most frames take exactly one step of the screen, so the middle one of 45 tells how fast the screen itself is:
+   * when the average is longer than that, frames are being missed. A screen that only shows 50 a second is not a slow device.
+   */
   private pace(dt: number) {
-    this.frames++; this.spent += dt; if (this.frames < 45) return; const ms = (this.spent / this.frames) * 1000; this.frames = this.spent = 0;
-    if (ms > 23) { this.calmFor = 0; if (++this.slow >= 2 && this.dpr > this.least) { if (this.raised) this.patience = Math.min(400, this.patience * 2); this.raised = false; this.sharp(Math.max(this.least, this.dpr * 0.84)); this.slow = 0; } else if (this.slow >= 4 && this.post.rich) { this.post.rich = false; this.slow = 0; } return; }
-    this.slow = 0; if (this.dpr < this.most && ms < 18.5 && ++this.calmFor >= this.patience) { this.calmFor = 0; this.raised = true; this.sharp(Math.min(this.most, this.dpr / 0.84)); } else if (this.raised && this.calmFor > 6) this.raised = false;
+    this.steps[this.frames++] = dt; this.spent += dt; if (this.frames < 45) return; const ms = (this.spent / this.frames) * 1000, step = this.steps.sort((a, b) => a - b)[22] * 1000, missed = ms > 18.4 && ms > step * 1.08; this.frames = this.spent = 0;
+    if (ms > 23 || (missed && this.dpr > this.fair)) { this.calmFor = 0; if (++this.slow >= 2 && this.dpr > this.least) { if (this.raised) this.patience = Math.min(400, this.patience * 2); this.raised = false; this.sharp(Math.max(ms > 23 ? this.least : this.fair, this.dpr * 0.84)); this.slow = 0; } else if (this.slow >= 4 && this.post.rich) { this.post.rich = false; this.slow = 0; } return; }
+    this.slow = 0; if (this.dpr < this.most && ms < 18.5 && !missed && ++this.calmFor >= this.patience && Math.abs(this.goal - this.s) < 1) { this.calmFor = 0; this.raised = true; this.sharp(Math.min(this.most, this.dpr / 0.84)); }
   }
   private sharp(dpr: number) { this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(this.w, this.h, false); this.post.size(this.w * dpr, this.h * dpr); }
 

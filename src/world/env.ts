@@ -88,8 +88,20 @@ vec3 air(vec3 c, vec3 world, vec3 cam) {
   vec3 s = skyColor(normalize(vec3(d.x, max(d.y, 0.0) * 0.6 + 0.015, d.z)));
   return mix(c, s, clamp(f, 0.0, 1.0));
 }`;
-/** Every surface gives back plain light. The film colours are added once for the whole picture, in post.ts. */
-export const OUT = /* glsl */ `gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 40.0);`;
+/**
+ * Every surface gives back plain light. The film colours are added once for the whole picture, in post.ts.
+ * The fourth number of the picture is not opacity but how near the thing is (1 / metres, 0 for the sky). The lens in post.ts needs it, and
+ * copying the depth buffer instead costs a quarter of the frame on a laptop. So: solid things end with OUT, see-through things end with OUT_CLEAR
+ * and take their blending from CLEAR or SHINE, which leave the fourth number as it is.
+ */
+export const OUT_CLEAR = /* glsl */ `gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 40.0);`, OUT = `${OUT_CLEAR} gl_FragColor.a = gl_FragCoord.w;`;
+const keep = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
+/** Glass, clouds, letters. */
+export const CLEAR = { ...keep, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
+/** Light that is added: sparks, dust, beams. */
+export const SHINE = { ...keep, blendDst: THREE.OneFactor } as const;
+/** Changes no colour, only says how near the thing is. For letters and photographs, whose own fourth number is opacity. */
+export const MARK = { ...keep, depthWrite: true, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } as const;
 
 /** Rolling ground. The same function places every flower, the house and the camera. */
 export function height(x: number, z: number) {

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { LIGHT, OUT, useEnv } from "./env";
+import { CLEAR, LIGHT, OUT, useEnv } from "./env";
 import { V } from "./version";
 
 /**
@@ -96,7 +96,7 @@ export class Person {
     k.joints.forEach(([n, p, x, y, z]) => { const b = new THREE.Bone(); b.name = n; this.bone[n] = b; this.at0[n] = new THREE.Vector3(x, y, z); this.Q[n] = new THREE.Quaternion(); this.W[n] = new THREE.Vector3(); if (p >= 0) { const o = list[p]; b.position.copy(this.at0[n]).sub(this.at0[o.name]); o.add(b); } list.push(b); });
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...useEnv(), ...lights, uIn: { value: inside ? 1 : 0 }, uSize: { value: k.size }, uWarm: { value: 1 }, uAir: { value: 1 } } });
     this.mesh = new THREE.SkinnedMesh(k.geo, this.mat); this.mesh.add(list[0]); this.mesh.bind(new THREE.Skeleton(list, list.map((b) => new THREE.Matrix4().makeTranslation(this.at0[b.name].clone().negate()))), new THREE.Matrix4()); this.mesh.frustumCulled = false;
-    this.shadow = new THREE.Mesh(SHADOW, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uA: { value: inside ? 0.5 : 0.42 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec2 vUv; uniform float uA; void main(){ float r = length(vUv); float s = smoothstep(1.0, 0.0, r); gl_FragColor = vec4(0.07, 0.02, 0.06, s * s * uA); }` })); this.shadow.renderOrder = 2;
+    this.shadow = new THREE.Mesh(SHADOW, new THREE.ShaderMaterial({ ...CLEAR, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uA: { value: inside ? 0.5 : 0.42 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec2 vUv; uniform float uA; void main(){ float r = length(vUv); float s = smoothstep(1.0, 0.0, r); gl_FragColor = vec4(0.07, 0.02, 0.06, s * s * uA); }` })); this.shadow.renderOrder = 2;
     this.group.add(this.mesh, this.shadow); this.group.visible = false;
   }
   /** Far away a much lighter figure is enough. */

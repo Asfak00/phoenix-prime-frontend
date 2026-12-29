@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { LIGHT, OUT, useEnv } from "./env";
+import { CLEAR, LIGHT, OUT, OUT_CLEAR, SHINE, useEnv } from "./env";
 import { V } from "./version";
 
 /** Places in the house, in metres. x runs left to right, y is up, the open front is at z = 0 and the back wall at z = -3.7. */
@@ -152,19 +152,19 @@ export class House {
         c = mix(c, vec3(1.25, 0.66, 0.24) * (0.75 + 0.25 * sin(vP.x * 3.0)), on * 0.9); gl_FragColor = vec4(air(c, vP, cameraPosition), 1.0); ${OUT} }` });
   }
   private clear() {
-    return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...useEnv(), ...this.uni }, vertexShader: `varying vec3 vP, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    return new THREE.ShaderMaterial({ ...CLEAR, side: THREE.DoubleSide, uniforms: { ...useEnv(), ...this.uni }, vertexShader: `varying vec3 vP, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `varying vec3 vP, vN; uniform vec3 uTint; ${LIGHT} void main(){ vec3 v = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, v) < 0.0) n = -n; float f = pow(1.0 - max(dot(n, v), 0.0), 2.2); float s = pow(max(dot(n, normalize(v + normalize(vec3(0.4, 0.6, 0.6)))), 0.0), 70.0);
-        gl_FragColor = vec4(vec3(0.82, 0.93, 0.95) * (uTint + 0.15) + s, 0.1 + f * 0.55 + s); ${OUT} }` });
+        gl_FragColor = vec4(vec3(0.82, 0.93, 0.95) * (uTint + 0.15) + s, 0.1 + f * 0.55 + s); ${OUT_CLEAR} }` });
   }
   private extras() {
     /* tap water in the washroom */
     const w = new THREE.CylinderGeometry(0.0085, 0.013, 0.2, 10, 8, true); w.translate(0, -0.1, 0);
-    this.water = new THREE.Mesh(w, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...useEnv(), ...this.uni }, vertexShader: `varying vec2 vUv; varying vec3 vN; uniform float uTime; void main(){ vUv = uv; vN = normal; vec3 p = position; p.xz *= 1.0 + 0.12 * sin(position.y * 90.0 + uTime * 26.0); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `varying vec2 vUv; varying vec3 vN; uniform float uTime; uniform vec3 uTint; void main(){ float s = 0.5 + 0.5 * sin(vUv.y * 16.0 + uTime * 26.0 + vUv.x * 12.0), e = 1.0 - abs(normalize(vN).z); gl_FragColor = vec4(vec3(0.72, 0.9, 1.0) * (0.86 + 0.14 * s + 0.4 * e) * (uTint * 0.8 + 0.3), 0.42 + 0.12 * s + 0.4 * e); ${OUT} }` }));
+    this.water = new THREE.Mesh(w, new THREE.ShaderMaterial({ ...CLEAR, uniforms: { ...useEnv(), ...this.uni }, vertexShader: `varying vec2 vUv; varying vec3 vN; uniform float uTime; void main(){ vUv = uv; vN = normal; vec3 p = position; p.xz *= 1.0 + 0.12 * sin(position.y * 90.0 + uTime * 26.0); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `varying vec2 vUv; varying vec3 vN; uniform float uTime; uniform vec3 uTint; void main(){ float s = 0.5 + 0.5 * sin(vUv.y * 16.0 + uTime * 26.0 + vUv.x * 12.0), e = 1.0 - abs(normalize(vN).z); gl_FragColor = vec4(vec3(0.72, 0.9, 1.0) * (0.86 + 0.14 * s + 0.4 * e) * (uTint * 0.8 + 0.3), 0.42 + 0.12 * s + 0.4 * e); ${OUT_CLEAR} }` }));
     this.water.position.set(bay(0) - 0.02, UP + 1.025, -3.37); this.group.add(this.water);
     /* the light that falls in when the door opens */
     const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 2.1, 0, 0.5, 2.1, 0, -0.95, 0.03, 2.9, 0.25, 0.03, 2.9, -0.5, 0.02, 0, 0.5, 0.02, 0], 3)); b.setAttribute("uv", new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0, 0, 0.9, 1, 0.9], 2)); b.setIndex([0, 2, 1, 1, 2, 3]);
-    this.beam = new THREE.Mesh(b, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { ...useEnv(), uOpen: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
+    this.beam = new THREE.Mesh(b, new THREE.ShaderMaterial({ ...SHINE, side: THREE.DoubleSide, uniforms: { ...useEnv(), uOpen: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
       fragmentShader: `varying vec2 vUv; uniform float uOpen, uTime; uniform vec3 uSunCol; void main(){ float e = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x); float s = 0.75 + 0.25 * sin(vUv.x * 21.0 + uTime * 0.3) * sin(vUv.x * 9.0 - uTime * 0.2); gl_FragColor = vec4(uSunCol * 0.05 * e * s * uOpen * smoothstep(0.0, 0.5, vUv.y), 1.0); }` }));
     this.beam.position.set(bay(3), 0, -3.68); this.group.add(this.beam);
   }

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LIGHT, OUT, useEnv } from "./env";
+import { LIGHT, OUT_CLEAR, useEnv } from "./env";
 
 /** Clouds are drawn once into a small picture, then only moved, so the sky costs almost nothing per frame. */
 function cloudMap(renderer: THREE.WebGLRenderer, size: number) {
@@ -53,7 +53,7 @@ export function makeSky(renderer: THREE.WebGLRenderer, small: boolean) {
         vec3 lit = mix(uCloudDark, uCloudLit, clamp(k.b * 0.75 + near * 0.5, 0.0, 1.0)) + uGlow * near * 0.35;
         c = mix(c, lit, cover * 0.9);
       }
-      gl_FragColor = vec4(c, 1.0); ${OUT}
+      gl_FragColor = vec4(c, 0.0); ${OUT_CLEAR}
     }`,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), mat);
