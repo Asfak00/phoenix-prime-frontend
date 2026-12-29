@@ -16,11 +16,13 @@
   },
   "mission": {
     "title": "Our Mission",
-    "text": "To deliver compassionate, specialized non-medical care that honors the dignity of seniors with memory loss and empowers adults with developmental disabilities to live safely and independently at home."
+    "text": "To deliver compassionate, specialized non-medical care that honors the dignity of seniors with memory loss and empowers adults with developmental disabilities to live safely and independently at home.",
+    "shape": "heart"
   },
   "vision": {
     "title": "Our Vision",
-    "text": "To build a community where every individual—regardless of cognitive ability—experiences respect, purpose, and the joy of living fully in their own home."
+    "text": "To build a community where every individual—regardless of cognitive ability—experiences respect, purpose, and the joy of living fully in their own home.",
+    "shape": "home"
   },
   "why": {
     "title": "Why Choose Phoenix Prime HCS",
@@ -31,6 +33,14 @@
       "Focus on Independence & Daily Living Skills (IDD)",
       "Compassionate, Reliable Caregivers",
       "Commitment to Safety, Dignity & Quality of Life"
+    ],
+    "shapes": [
+      "mind",
+      "phoenix",
+      "plan",
+      "key",
+      "people",
+      "shield"
     ]
   }
 }

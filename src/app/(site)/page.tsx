@@ -1,21 +1,26 @@
 import Link from "next/link";
 import { DayWalk } from "@/components/DayWalk";
 import { Closing, Mission, Reviews, Team, Why } from "@/components/Sections";
+import { Words } from "@/components/Words";
 import { getContent, getReviews, getServices, getTeam } from "@/content/source";
 
 export default async function Home() {
   const [{ home, mission, about }, services, reviews, team] = await Promise.all([getContent(), getServices(), getReviews(), getTeam()]);
   return (
     <>
-      <section className="hero" data-stop="hero"><div className="hero-in">
-        <h1>{home.hero.title}</h1>
-        <div className="slab">{home.hero.lead && <p className="slab-lead">{home.hero.lead}</p>}<p>{home.hero.text}</p><div className="slab-row"><Link href="/contact" className="btn btn-ember">{home.hero.button}</Link>{home.hero.hint && <span className="hint" aria-hidden><i />{home.hero.hint}</span>}</div></div>
+      <section className="scene hero" data-stop="hero"><div className="hold titled"><i className="shade is-low" data-veil="0.9" data-low="1" data-cue="-9 0.3s" aria-hidden />
+        <h1 data-ink data-cue="-9 0.25s" data-far="8">{home.hero.title}</h1>
+        <div className="low" data-cue="-9 0.2s">{home.hero.lead && <p className="lead"><Words text={home.hero.lead} /></p>}<p><Words text={home.hero.text} from={3} /></p><div className="row"><Link href="/contact" className="btn btn-ember">{home.hero.button}</Link>{home.hero.hint && <span className="hint" aria-hidden><i />{home.hero.hint}</span>}</div></div>
       </div></section>
-      <section className="flight" data-stop="flight"><div className="flight-in"><h2 data-reveal="lines">{home.intro.title}</h2><p className="slab">{home.intro.text}</p></div></section>
-      <section className="arrive" data-stop="arrive"><div className="arrive-in"><div className="slab"><h2 data-reveal="lines">{home.services.title}</h2>{home.services.hint && <p>{home.services.hint}</p>}</div></div></section>
+      <section className="scene flight" data-stop="flight"><div className="hold titled"><i className="shade is-low" data-veil="0.9" data-low="1" data-cue="0.04 0.14s" aria-hidden />
+        <h2 data-ink data-cue="0.13 0.97" data-far="15">{home.intro.title}</h2><div className="low" data-cue="0.1 0.12s"><p><Words text={home.intro.text} /></p></div>
+      </div></section>
+      <section className="scene arrive" data-stop="arrive"><div className="hold arrive-in">
+        <h2 data-ink data-cue="-0.25s 0.52" data-far="44">{home.services.title}</h2>{home.services.hint && <p className="arrive-hint" data-cue="0.6 0.1s"><Words text={home.services.hint} /></p>}
+      </div></section>
       {services.length > 0 && <DayWalk title={home.services.title} services={services} button={home.services.button} light={home.services.light} />}
-      <section className="night" data-stop="night"><div className="night-in">
-        <h2 data-reveal="lines">{home.agency.title}</h2>{home.agency.text.map((p) => <p key={p}>{p}</p>)}{home.agency.button && <Link href="/about" className="btn btn-sun">{home.agency.button}</Link>}
+      <section className="scene night" data-stop="night"><div className="hold beside"><i className="shade" data-veil="0.86" data-cue="-0.45s 0.3s" aria-hidden />
+        <h2 data-ink data-cue="-0.3s 0.25s" data-far="7">{home.agency.title}</h2><div data-cue="-0.24s 0.3s">{home.agency.text.map((p, i) => <p key={p}><Words text={p} from={i * 14} /></p>)}{home.agency.button && <Link href="/about" className="btn btn-ember">{home.agency.button}</Link>}</div>
       </div></section>
       <Mission data={mission} />
       <Why data={mission} />

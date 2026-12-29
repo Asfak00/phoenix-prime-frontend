@@ -15,21 +15,24 @@ export const env = {
   uCloudDark: { value: new THREE.Color() },
   uFog: { value: 0.0045 },
   uNight: { value: 0 },
+  /** The place under the pointer, in metres, and how strongly it is touched. A warm light goes with the hand. */
+  uTouch: { value: new THREE.Vector4(0, -99, 0, 0) },
 };
 export const useEnv = () => env as unknown as Record<string, THREE.IUniform>;
 
 type Key = { at: number; el: number; az: number; sun: string; power: number; sky: string; skyPower: number; ground: string; top: string; mid: string; low: string; glow: string; lit: string; dark: string; fog: number; night: number };
-/* Colours read from the logo: gold sun, ember glow, plum shadow, slate blue sky, olive hills. */
+/* Colours read from the logo: gold sun, ember glow, plum shadow, olive hills. The sky stays deep enough to carry light letters. */
 const KEYS: Key[] = [
-  { at: 0.0, el: 5.4, az: 12, sun: "#ffb865", power: 2.2, sky: "#b9b4dc", skyPower: 0.92, ground: "#4a3a1c", top: "#4f86bd", mid: "#e6bfa0", low: "#ffb648", glow: "#ff9a1e", lit: "#ffb876", dark: "#8d7ba6", fog: 0.0036, night: 0 },
-  { at: 0.16, el: 24, az: 16, sun: "#ffdca0", power: 2.5, sky: "#bcd2ea", skyPower: 1.0, ground: "#5d5a2c", top: "#4a8ccc", mid: "#a9cfea", low: "#ffe2a8", glow: "#ffc75e", lit: "#fff3dc", dark: "#a9b8d2", fog: 0.0028, night: 0 },
-  { at: 0.45, el: 52, az: 4, sun: "#fff0d2", power: 2.6, sky: "#b4d4f4", skyPower: 1.1, ground: "#66662f", top: "#2f7fcb", mid: "#84bae6", low: "#d3e8f4", glow: "#fff0c0", lit: "#ffffff", dark: "#adc3de", fog: 0.0022, night: 0 },
-  { at: 0.7, el: 20, az: -14, sun: "#ffbe6e", power: 2.6, sky: "#bdbfe0", skyPower: 0.92, ground: "#5e4c24", top: "#4a86c4", mid: "#f0c390", low: "#ffbe5e", glow: "#ffa830", lit: "#ffdca6", dark: "#a08cae", fog: 0.003, night: 0 },
-  { at: 0.84, el: 3.2, az: -17, sun: "#ff7030", power: 2.0, sky: "#9a7ab4", skyPower: 0.66, ground: "#3c2224", top: "#3a3f86", mid: "#d06a68", low: "#ff8430", glow: "#ff5e18", lit: "#ff8e56", dark: "#5a3a72", fog: 0.004, night: 0.25 },
-  { at: 0.93, el: -4, az: -19, sun: "#c05a78", power: 0.5, sky: "#6450a0", skyPower: 0.5, ground: "#1c122c", top: "#18164a", mid: "#523068", low: "#c25450", glow: "#c24a38", lit: "#74447a", dark: "#261848", fog: 0.0042, night: 0.75 },
-  { at: 1.0, el: 30, az: 24, sun: "#9fb0f0", power: 0.62, sky: "#4a5aa6", skyPower: 0.5, ground: "#141230", top: "#080c2c", mid: "#17204f", low: "#3f3164", glow: "#4a3a78", lit: "#342e66", dark: "#100c2e", fog: 0.0042, night: 1 },
-  { at: 1.18, el: -3, az: 13, sun: "#ff8a5a", power: 0.65, sky: "#7468ac", skyPower: 0.55, ground: "#241a30", top: "#243478", mid: "#a4608a", low: "#ff904a", glow: "#ff7028", lit: "#e08080", dark: "#443266", fog: 0.0042, night: 0.45 },
-  { at: 1.4, el: 5.4, az: 12, sun: "#ffb865", power: 2.2, sky: "#b9b4dc", skyPower: 0.92, ground: "#4a3a1c", top: "#4f86bd", mid: "#e6bfa0", low: "#ffb648", glow: "#ff9a1e", lit: "#ffb876", dark: "#8d7ba6", fog: 0.0036, night: 0 },
+  { at: 0.0, el: 4.6, az: 9, sun: "#ffa24a", power: 3.3, sky: "#8a78c4", skyPower: 0.62, ground: "#3a2320", top: "#2a1c55", mid: "#b14f74", low: "#ff9440", glow: "#ff8420", lit: "#ffa868", dark: "#5b3a72", fog: 0.0052, night: 0 },
+  { at: 0.08, el: 8, az: 10, sun: "#ffb45e", power: 3.2, sky: "#9c90d0", skyPower: 0.7, ground: "#46302a", top: "#33286c", mid: "#c86e7c", low: "#ffae58", glow: "#ff9a34", lit: "#ffc48a", dark: "#6d4b86", fog: 0.0044, night: 0 },
+  { at: 0.16, el: 16, az: 14, sun: "#ffcf8c", power: 2.9, sky: "#a9b0de", skyPower: 0.85, ground: "#57482c", top: "#3a549c", mid: "#d79a92", low: "#ffcb84", glow: "#ffb450", lit: "#ffe2bc", dark: "#8e84ae", fog: 0.0036, night: 0 },
+  { at: 0.45, el: 46, az: 4, sun: "#ffeecb", power: 2.6, sky: "#aecbf0", skyPower: 1.0, ground: "#66602f", top: "#2c6fbe", mid: "#86b2de", low: "#dfe2e4", glow: "#ffe9b4", lit: "#ffffff", dark: "#a6b8d6", fog: 0.0026, night: 0 },
+  { at: 0.7, el: 14, az: -14, sun: "#ffb35c", power: 3.0, sky: "#a99fd4", skyPower: 0.78, ground: "#54391f", top: "#3b4c98", mid: "#dc8f74", low: "#ffb250", glow: "#ff9c2c", lit: "#ffcf92", dark: "#7c5c94", fog: 0.0038, night: 0 },
+  { at: 0.84, el: 3.2, az: -16, sun: "#ff6a2a", power: 2.6, sky: "#7e62ac", skyPower: 0.55, ground: "#34191f", top: "#2a2260", mid: "#b04a66", low: "#ff7a2c", glow: "#ff5a18", lit: "#ff8650", dark: "#4a2c66", fog: 0.0048, night: 0.25 },
+  { at: 0.93, el: -4, az: -19, sun: "#c05a78", power: 0.5, sky: "#5c469c", skyPower: 0.44, ground: "#180e28", top: "#130f3c", mid: "#46265e", low: "#b04a48", glow: "#b84034", lit: "#74447a", dark: "#221440", fog: 0.0044, night: 0.75 },
+  { at: 1.0, el: 30, az: 24, sun: "#a4acf0", power: 0.62, sky: "#4c50a4", skyPower: 0.44, ground: "#141030", top: "#080722", mid: "#1b1646", low: "#4b2a5c", glow: "#5a3a78", lit: "#38296a", dark: "#0f0a2a", fog: 0.0044, night: 1 },
+  { at: 1.18, el: -3, az: 9, sun: "#ff8a5a", power: 0.65, sky: "#6a5aa8", skyPower: 0.5, ground: "#211630", top: "#191748", mid: "#7c3f74", low: "#f0793e", glow: "#ff6424", lit: "#d06e78", dark: "#3a265c", fog: 0.0046, night: 0.45 },
+  { at: 1.4, el: 5.2, az: 7, sun: "#ffa850", power: 3.4, sky: "#9080c8", skyPower: 0.66, ground: "#3e2822", top: "#2e2160", mid: "#bc5a74", low: "#ff9e48", glow: "#ff8c26", lit: "#ffb274", dark: "#60407a", fog: 0.005, night: 0 },
 ];
 const col = (h: string) => new THREE.Color(h);
 const K = KEYS.map((k) => ({ ...k, cSun: col(k.sun), cSky: col(k.sky), cGround: col(k.ground), cTop: col(k.top), cMid: col(k.mid), cLow: col(k.low), cGlow: col(k.glow), cLit: col(k.lit), cDark: col(k.dark) }));
@@ -60,13 +63,14 @@ export function setDay(day: number) {
 /** Shared shader code: one sun, one sky, soft light through thin things, and air that takes the colour of the sky behind it. */
 export const LIGHT = /* glsl */ `
 uniform float uTime, uFog, uNight;
+uniform vec4 uTouch;
 uniform vec3 uSunDir, uSunCol, uSky, uGround, uTop, uMid, uLow, uGlow;
 vec3 skyColor(vec3 d) {
   float h = max(d.y, 0.0);
   vec3 c = mix(uLow, uMid, smoothstep(0.0, 0.15, h));
   c = mix(c, uTop, smoothstep(0.07, 0.4, h));
   float s = max(dot(normalize(vec3(d.x, d.y * 1.25, d.z)), normalize(vec3(uSunDir.x, uSunDir.y * 1.25, uSunDir.z))), 0.0);
-  c += uGlow * (pow(s, 5.0) * 0.13 + pow(s, 34.0) * 0.32 + pow(s, 420.0) * 0.6) * (1.0 - uNight * 0.75);
+  c += uGlow * (pow(s, 5.0) * 0.16 + pow(s, 34.0) * 0.42 + pow(s, 420.0) * 1.3) * (1.0 - uNight * 0.75);
   return c;
 }
 vec3 shade(vec3 albedo, vec3 n, vec3 v, float thin, float ao) {
@@ -76,16 +80,16 @@ vec3 shade(vec3 albedo, vec3 n, vec3 v, float thin, float ao) {
   float through = thin * (max(-d, 0.0) * 0.55 + 0.25) * (0.35 + 0.65 * pow(max(dot(-v, uSunDir), 0.0), 3.0));
   return albedo * (uSunCol * lit * mix(0.55, 1.0, ao) + amb * ao) + albedo * mix(albedo, vec3(dot(albedo, vec3(0.33))), 0.12) * uSunCol * through * 1.7;
 }
+/* the warm light of the hand: at the place itself full, and gone a few steps away */
+float hand(vec3 world, float wide) { vec3 d = world - uTouch.xyz; return uTouch.w * exp(-dot(d, d) / (wide * wide)); }
 vec3 air(vec3 c, vec3 world, vec3 cam) {
   vec3 d = world - cam; float l = length(d); d /= max(l, 0.001);
   float f = 1.0 - exp(-pow(l * uFog, 1.35));
   vec3 s = skyColor(normalize(vec3(d.x, max(d.y, 0.0) * 0.6 + 0.015, d.z)));
   return mix(c, s, clamp(f, 0.0, 1.0));
 }`;
-export const OUT = /* glsl */ `
-/* Own film curve: strong oranges roll toward gold, the way fire does, and never wash out to pink. */
-{ vec3 k = 1.0 - exp(-gl_FragColor.rgb * 1.32); gl_FragColor.rgb = mix(k, k * k * (3.0 - 2.0 * k), 0.32); }
-#include <colorspace_fragment>`;
+/** Every surface gives back plain light. The film colours are added once for the whole picture, in post.ts. */
+export const OUT = /* glsl */ `gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 40.0);`;
 
 /** Rolling ground. The same function places every flower, the house and the camera. */
 export function height(x: number, z: number) {

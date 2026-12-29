@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "phoenix-prime", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start"], "port": 3140 },
+    { "name": "phoenix-prime-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3140 }
+  ]
+}

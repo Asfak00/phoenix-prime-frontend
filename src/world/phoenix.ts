@@ -41,7 +41,8 @@ void main(){
   vec3 c = shade(a, n, v, 0.62, mix(0.5, 1.0, smoothstep(0.0, 0.45, t)));
   vec3 hv = normalize(uSunDir + v); c += uSunCol * pow(max(dot(n, hv), 0.0), 26.0) * 0.07;
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0); c += uSky * rim * 0.12 * mix(vec3(1.0), a * 2.0, 0.5);
-  c += vD * vD * (uEmber * (0.35 + 0.65 * smoothstep(0.45, 1.0, t)) );
+  float heat = smoothstep(0.38, 1.0, t + s * s * 0.12) * (0.72 + 0.28 * sin(uTime * 2.1 + vSeed * 40.0 - t * 5.0)), back = pow(max(dot(-v, uSunDir), 0.0), 2.0);
+  c += vD * vD * uEmber * (0.25 + 2.4 * heat * heat) + vec3(1.0, 0.36, 0.06) * uEmber * pow(heat, 5.0) * 1.5; c += vD * uSunCol * back * (0.10 + 0.34 * t) * (1.0 - uNight);
   gl_FragColor = vec4(air(c, vP, cameraPosition), 1.0); ${OUT}
 }`;
 
@@ -174,6 +175,12 @@ export class Phoenix {
     const spread = 0.62 + 0.38 * this.glide + 0.12 * Math.sin(p - 0.6) * k, ta = this.tail.m.array;
     this.tailBase.forEach((q, i) => { M.makeRotationFromEuler(E.set(q.turn * -0.35, Math.PI / 2 + q.turn * spread, -0.06 - 0.05 * Math.sin(p - 0.9) * k, "YZX")).setPosition(-Math.sin(q.turn) * 0.05, -0.004 + q.up, -0.4); M.toArray(ta, i * 16); this.tail.shape.setZ(i, -0.05 + 0.1 * k * Math.sin(p - 1.7 - Math.abs(q.turn))); });
     this.tail.m.needsUpdate = this.tail.shape.needsUpdate = true;
+  }
+  /** Points spread over the whole bird with open wings, for the ember picture of the phoenix. Turned so it looks at the viewer from above. */
+  cloud(n: number) {
+    const g = this.glide, p = this.phase, pw = this.power; this.glide = 0.12; this.phase = 1.25; this.power = 1; this.pose(0); const out = new Float32Array(n * 3), v = new THREE.Vector3(), M = new THREE.Matrix4(), r = rand(8), sets: [Feathers, number][] = [[this.wing, 0.62], [this.tail, 0.8], [this.body, 1]], turn = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.55, -0.62, 0.3, "YXZ"));
+    for (let i = 0; i < n; i++) { const q = r(), [f] = sets.find((x) => q < x[1])!, k = Math.floor(r() * f.n), len = f.shape.getX(k), wide = f.shape.getY(k), bend = f.shape.getZ(k), t = Math.pow(r(), 0.7), side = r() < 0.5 ? (r() < 0.5 ? 1 : -1) : r() * 2 - 1; M.fromArray(f.m.array, k * 16); v.set(t * len, bend * t * t * len, side * 0.5 * wide * Math.pow(Math.max(0, 1 - Math.pow(t, 4)), 0.6)).applyMatrix4(M).applyMatrix4(turn); out.set([v.x * 0.98, v.y * 0.98 + 0.12, v.z * 0.98], i * 3); }
+    this.glide = g; this.phase = p; this.power = pw; this.pose(0); return out;
   }
   /** Rise and fall of the body that answers each beat. */
   get bob() { return -Math.sin(this.phase + 0.42 * Math.sin(this.phase) - 0.5) * 0.045 * this.power * (1 - this.glide); }

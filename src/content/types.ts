@@ -4,6 +4,10 @@ const text = z.string(), lines = z.array(z.string()).default([]), img = z.object
 const link = z.object({ label: z.string(), href: z.string().refine((v) => /^(\/(?!\/)|https:\/\/|mailto:|tel:|#)/.test(v), "Links start with / or https://") });
 export const ROOMS = ["bath", "kitchen", "medicine", "laundry", "skills", "door", "living", "bedroom"] as const;
 
+/** Pictures the embers can form. */
+export const SHAPES = ["heart", "home", "mind", "phoenix", "plan", "key", "people", "shield", "flower"] as const;
+const shape = z.enum(SHAPES);
+
 export const pages = {
   site: z.object({
     company: z.object({ name: text, legalName: text, tagline: text, logo: img, rights: text }),
@@ -17,7 +21,7 @@ export const pages = {
     hero: z.object({ title: text, lead: text, text: text, button: text, hint: text }), intro: z.object({ title: text, text: text }), services: z.object({ title: text, button: text, hint: z.string().default(""), light: z.string().default("") }),
     agency: z.object({ title: text, text: lines, button: text }), reviews: z.object({ title: text }), closing: z.object({ title: text, text: text, button: text }),
   }),
-  mission: z.object({ main: z.object({ title: text, photoOne: img, photoTwo: img, photoThree: img }), mission: z.object({ title: text, text: text }), vision: z.object({ title: text, text: text }), why: z.object({ title: text, items: lines }) }),
+  mission: z.object({ main: z.object({ title: text, photoOne: img, photoTwo: img, photoThree: img }), mission: z.object({ title: text, text: text, shape: shape.default("heart") }), vision: z.object({ title: text, text: text, shape: shape.default("home") }), /** shapes: the ember picture for each point, in the same order. */ why: z.object({ title: text, items: lines, shapes: z.array(shape).default(["mind", "phoenix", "plan", "key", "people", "shield"]) }) }),
   about: z.object({ hero: z.object({ title: text, text: lines, button: text, photo: img }), team: z.object({ title: text }) }),
   services: z.object({ hero: z.object({ title: text, text: text, button: text }) }),
   contact: z.object({

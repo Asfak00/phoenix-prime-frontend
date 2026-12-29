@@ -22,7 +22,7 @@ Every text and picture address is in `/content`. Nothing is written inside the p
 An empty phone, address or hours is hidden. The reviews part appears with the first review.
 In `lists/services.json`, `room` is the room of the 3D home (bath, kitchen, medicine, laundry, skills, door, living, bedroom) and `time` (24 hour, like `08:30`) sets the light and the clock. `play` is the text of the small action in that room ("Turn the tap on or off"); leave it empty to hide the button.
 
-**The logo opening** is in `pages/site.json` under `opening`: `on` (true or false), `hours` (how long before the same visitor sees it again, 24 now) and `skip` (the text of the skip button). Its two pictures are `public/brand/opening-ring.webp` and `public/brand/opening-picture.webp`; if the logo changes, change these too.
+**The opening** is in `pages/site.json` under `opening`: `on` (true or false), `hours` (how long before the same visitor sees it again, 24 now) and `skip` (the text of the skip button). The logo coin uses `public/brand/opening-ring.webp` and `public/brand/opening-picture.webp`; if the logo changes, change these too.
 
 ## Connecting your REST API
 
@@ -37,7 +37,22 @@ An answer may be the plain JSON or `{ "data": ... }`. New content shows after ab
 
 ## The 3D world
 
-`src/world` holds the scene: `phoenix`, `land` (field), `sky`, `house`, `guide` (the feather), and `world` (camera and scroll). Devices without 3D get the still pictures in `public/world/still`.
+| File in `src/world` | What it is |
+|---|---|
+| `world.ts` | the camera path over the scroll (`setStops`), clicks, drawing |
+| `story.ts` | the opening: seed, flowers, home, people, phoenix, with its own clock in seconds |
+| `cast.ts`, `people.ts` | the five people, what they do in every room and outside, and the big things in the clouds |
+| `house.ts` | the home, the wall that opens in pieces, what moves in the rooms |
+| `phoenix.ts`, `guide.ts`, `land.ts`, `sky.ts` | the bird, the feather, the field, the sky |
+| `shapes.ts` | the pictures made of sparks (hands, heart, shield and so on) |
+| `ink.ts` | the big titles and photos as 3D letters: any element with `data-ink` |
+| `post.ts`, `env.ts` | glow, blur and colour of the final picture, and reflections |
+
+Devices without 3D, and visitors who ask for less movement, get still pictures or a calm version (`public/world/still`).
+
+**When a text shows.** `data-cue="from to"` on an element says at which part of its scene it is there. The rules are at the top of `src/components/cues.ts`. A text that has begun to arrive always finishes and stays a moment, also when someone scrolls fast. `data-far` says how many metres in front of the camera a 3D title stands. Flowers that are nearer cover it, so look at a changed title on a large screen, an upright phone and a flat phone.
+
+**The five people** (Maya, Sam, Rose, Walter, Leo) are invented figures. Their source is `../people-3d` (`people.py` makes the people, `props.py` the things they hold). They need Python with numpy, not Blender: `python people.py <new folder>` and `python props.py <same folder>`, then in `site`: `node scripts/prepare-people.mjs <new folder>`.
 
 `../house-3d` holds the Blender source of the house. After a change there, use a new empty folder for the bake (about an hour):
 
@@ -45,8 +60,9 @@ An answer may be the plain JSON or `{ "data": ... }`. New content shows after ab
 2. `python fill.py <bake folder> ground-day ground-night upper-day upper-night outside-day outside-night` repairs spots where surfaces touch.
 3. `blender -b -P clean.py -- <bake folder>` with the same six names takes out the grain.
 4. `python textures.py <bake folder> <site>/public/world` makes the web pictures.
-5. In `site`: `node scripts/prepare-world.mjs <bake folder>` packs the model and gives it a new version, so browsers load the new files.
+5. In `site`: `node scripts/prepare-world.mjs <bake folder>` packs the model.
+6. `node scripts/prepare-pieces.mjs` cuts the front wall into boards, windows and shutters that can move, and gives the files a new version, so browsers load them again. Always run it after step 5.
 
 The model that belongs to the current light is kept in `../house-3d/baked`. Made with Blender 5.3.
 
-**Clicks.** A click in a room moves something there, a click on the lamp switches it, a room in the open house takes you inside, and the phoenix, the sunflowers and the house front answer too. This is in `src/world/world.ts` (`pick`, `tap`) and the movements are in `src/world/house.ts` (`play`). A link like `/services#kitchen` opens the page inside that room.
+**Clicks.** People wave, big things spin away, the house wall answers a knock, a click in a room moves something there, a click on the lamp switches it, a room in the open house takes you inside, and the phoenix, the sunflowers, the sparks and the titles answer too. This is in `src/world/world.ts` (`pick`, `tap`), `cast.ts` (`greet`) and `house.ts` (`play`, `knock`). A link like `/services#kitchen` opens the page inside that room.

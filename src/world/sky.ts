@@ -38,11 +38,11 @@ export function makeSky(renderer: THREE.WebGLRenderer, small: boolean) {
       float sun = dot(d, uSunDir);
       float disc = smoothstep(0.99968, 0.99985, sun);
       float moon = smoothstep(0.99955, 0.99968, sun);
-      c += mix(uSunCol * disc * 2.6, vec3(0.95, 0.93, 1.0) * moon * 1.1, step(0.5, uNight));
+      c += mix(uSunCol * disc * 9.0, vec3(0.95, 0.93, 1.0) * moon * 2.4, step(0.5, uNight));
       if (uNight > 0.05 && d.y > 0.0) {
         vec3 g = d * 170.0, id = floor(g); float s = hash(id);
         float star = step(0.9915, s) * smoothstep(0.45, 0.0, length(fract(g) - 0.5));
-        c += vec3(1.0, 0.94, 0.86) * star * uNight * smoothstep(0.02, 0.25, d.y) * (0.6 + 0.4 * sin(uTime * 1.6 + s * 900.0)) * 1.2;
+        c += vec3(1.0, 0.94, 0.86) * star * uNight * smoothstep(0.02, 0.25, d.y) * (0.6 + 0.4 * sin(uTime * 1.6 + s * 900.0)) * 3.4;
       }
       if (d.y > 0.0) {
         float el = asin(clamp(d.y, 0.0, 1.0));

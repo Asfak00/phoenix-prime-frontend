@@ -20,15 +20,15 @@ export function ContactForm({ text, mailTo, subject }: { text: SiteContent["cont
     try { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) }); if (!r.ok) throw new Error(String(r.status)); finish("sent"); } catch { setProblem(text.failed); setState("idle"); }
   };
   if (state === "sent" || state === "mail") return <div className="thanks" ref={done} tabIndex={-1} role="status"><h2>{state === "sent" ? text.thanksTitle : text.mailTitle}</h2><p>{state === "sent" ? text.thanksText : <>{text.mailText} <a href={`mailto:${mailTo}`}>{mailTo}</a>.</>}</p></div>;
-  const field = (name: Name, type = "text", auto = "") => { const p = { id: `f-${name}`, name, "aria-invalid": errors[name] ? true : undefined, "aria-describedby": errors[name] ? `e-${name}` : undefined } as const; return <div className={`field field-${name}`}><label htmlFor={p.id}>{text[name]}</label>{name === "message" ? <textarea {...p} rows={5} maxLength={4000} required /> : <input {...p} type={type} autoComplete={auto} maxLength={200} required={name === "name"} />}{errors[name] && <p className="field-error" id={`e-${name}`}>{errors[name]}</p>}</div>; };
+  const field = (name: Name, type = "text", auto = "") => { const p = { id: `f-${name}`, name, "aria-invalid": errors[name] ? true : undefined, "aria-describedby": errors[name] ? `e-${name}` : undefined } as const; return <div className={`field field-${name}`} data-cue="view"><label htmlFor={p.id}>{text[name]}</label>{name === "message" ? <textarea {...p} rows={5} maxLength={4000} required /> : <input {...p} type={type} autoComplete={auto} maxLength={200} required={name === "name"} />}{errors[name] && <p className="field-error" id={`e-${name}`}>{errors[name]}</p>}</div>; };
   return (
     <form ref={form} className="form" onSubmit={send} noValidate>
-      <h2>{text.title}</h2>
+      <h2 data-cue="view">{text.title}</h2>
       {field("name", "text", "name")}{field("email", "email", "email")}{field("phone", "tel", "tel")}{field("message")}
       <div className="trap" aria-hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       {problem && <p className="field-error" role="alert">{problem}</p>}
-      <button className="btn btn-ember" disabled={state === "sending"}>{state === "sending" ? text.sending : text.button}</button>
-      {text.privacy && <p className="form-note">{text.privacy}</p>}
+      <button className="btn btn-ember" data-cue="view" disabled={state === "sending"}>{state === "sending" ? text.sending : text.button}</button>
+      {text.privacy && <p className="form-note" data-cue="view">{text.privacy}</p>}
     </form>
   );
 }

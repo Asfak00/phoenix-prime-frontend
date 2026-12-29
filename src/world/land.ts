@@ -132,9 +132,11 @@ function flower(lod: 0 | 1 | 2) {
 }
 const FLOWER_VERT = /* glsl */ `
 attribute vec3 aCol; attribute float aKind; attribute vec4 aAt; attribute vec4 aTurn;
-uniform float uTime, uStir; uniform vec4 uPoke; varying vec3 vP, vN, vC, vL; varying float vKind, vAO;
+uniform float uTime, uStir; uniform vec4 uPoke, uHand; uniform vec2 uLean; uniform vec4 uGrow; varying vec3 vP, vN, vC, vL; varying float vKind, vAO;
 void main(){
-  float c = cos(aTurn.x), s = sin(aTurn.x); vec3 p = position * aAt.w; vec3 n = normal;
+  float c = cos(aTurn.x), s = sin(aTurn.x); vec3 p = position * aAt.w;
+  /* the opening: the field springs up in a ring that runs outward from x, z */
+  if (uGrow.w > 0.0) { float q = clamp((uGrow.z - distance(aAt.xz, uGrow.xy) - aTurn.z * 2.0) / 13.0, 0.0, 1.0), up = q <= 0.0 ? 0.0 : 1.0 - exp(-q * 6.5) * cos(q * 15.0); p *= vec3(clamp(up, 0.0, 1.0), up, clamp(up, 0.0, 1.0)); } vec3 n = normal;
   /* nod the head */
   float lean = aTurn.y * smoothstep(0.6, 1.45, position.y); p.z += lean * 0.25; p.y -= lean * lean * 0.12;
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); n = vec3(c * n.x + s * n.z, n.y, -s * n.x + c * n.z);
@@ -143,8 +145,10 @@ void main(){
   p.x += gust * 0.085 * h * (1.0 + uStir); p.z += gust * 0.045 * h; p.y -= abs(gust) * 0.01 * h;
   /* a click sends a ring through the field: x, z, seconds since, strength */
   if (uPoke.w > 0.0) { vec2 off = aAt.xz - uPoke.xy; float d = length(off), q = d - uPoke.z * 8.0, ring = (exp(-q * q * 0.35) + 0.55 * exp(-d * 0.7) * cos(uPoke.z * 9.0) * exp(-uPoke.z * 1.6)) * uPoke.w * exp(-uPoke.z * 0.75); p.xz += off / max(d, 0.2) * ring * h * 0.75; p.y -= abs(ring) * h * 0.22; }
+  /* the hand that goes through the field: the flowers bend out of its way and swing back */
+  float touch = 0.0; if (uHand.w > 0.004) { vec2 off = aAt.xz - uHand.xy; float d = length(off); touch = exp(-d * d / (uHand.z * uHand.z)) * uHand.w; p.xz += (off / max(d, 0.25) * 0.55 + uLean) * touch * h * 1.05; p.y -= touch * h * 0.2; }
   if (aKind > 0.5 && aKind < 1.5) p += n * sin(uTime * 5.0 + position.x * 30.0 + aTurn.z * 60.0) * 0.004;
-  vL = position; vP = p + aAt.xyz; vN = n; vC = aCol * (0.82 + aTurn.w * 0.36); vKind = aKind; vAO = mix(0.28, 1.0, smoothstep(0.1, 1.25, position.y));
+  vL = position; vP = p + aAt.xyz; vN = n; vC = aCol * (0.82 + aTurn.w * 0.36) * (1.0 + touch * 0.7); vKind = aKind; vAO = mix(0.28, 1.0, smoothstep(0.1, 1.25, position.y));
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
 const FLOWER_FRAG = /* glsl */ `varying vec3 vP, vN, vC, vL; varying float vKind, vAO; ${LIGHT}
@@ -155,20 +159,22 @@ void main(){
 }`;
 
 type Chunk = { center: THREE.Vector3; mesh: THREE.Mesh[]; radius: number };
+/** Open places in the field, where people sit and stand: x, z, radius. */
+const CLEAR = [[0, 15.6, 3.9], [laneX(44) - 2.2, 44, 2.1], [laneX(53.4) + 1.75, 53.3, 2.6], [laneX(56) + 1.7, 56, 1.9], [-10.95, 16.6, 2.4], [-13, 18.9, 2.2], [-15, 21.3, 2], [-16.6, 23.7, 2]];
 function sunflowers(small: boolean) {
-  const group = new THREE.Group(), r = rand(41), chunks: Chunk[] = [], uniforms = { ...useEnv(), uStir: { value: 0 }, uPoke: { value: new THREE.Vector4(0, 0, 9, 0) } };
+  const group = new THREE.Group(), r = rand(41), chunks: Chunk[] = [], uniforms = { ...useEnv(), uStir: { value: 0 }, uPoke: { value: new THREE.Vector4(0, 0, 9, 0) }, uHand: { value: new THREE.Vector4(0, 0, 2, 0) }, uLean: { value: new THREE.Vector2() }, uGrow: { value: new THREE.Vector4(0, 0, 0, 0) } };
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: FLOWER_VERT, fragmentShader: FLOWER_FRAG, side: THREE.DoubleSide });
   const geos = ([0, 1, 2] as const).map((l) => { const o = flower(l), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(o.pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(o.nor, 3)); g.setAttribute("aCol", new THREE.Float32BufferAttribute(o.col, 3)); g.setAttribute("aKind", new THREE.Float32BufferAttribute(o.kind, 1)); g.setIndex(o.idx); return g; });
-  const size = 9, span = small ? 36 : 54;
-  for (let cx = -span; cx < span; cx += size) for (let cz = 14; cz < 95; cz += size) {
-    const at: number[] = [], turn: number[] = [], edge = Math.max(0, Math.abs(cx + size / 2) - 14) / span, step = (small ? 0.86 : 0.7) * (1 + edge * 0.9);
+  const size = 9, span = small ? 36 : 54, beside = rand(77);
+  const plant = (cx: number, cz: number, r: () => number, free: (x: number, z: number) => boolean, thin = 1) => {
+    const at: number[] = [], turn: number[] = [], edge = Math.max(0, Math.abs(cx + size / 2) - 14) / span, step = (small ? 0.86 : 0.7) * (1 + edge * 0.9) * thin;
     for (let x = cx; x < cx + size; x += step) for (let z = cz; z < cz + size; z += step) {
       const px = x + (r() - 0.5) * step * 0.85, pz = z + (r() - 0.5) * step * 0.85, d = Math.abs(px - laneX(pz));
-      if (d < 1.15 + r() * 0.4 || pz < 15 + Math.sin(px * 0.5) * 1.2 + Math.abs(px) * 0.05 || r() < 0.05) continue;
+      if (d < 1.15 + r() * 0.4 || CLEAR.some(([a, b, R]) => Math.hypot(px - a, pz - b) < R) || free(px, pz) || r() < 0.05) continue;
       const s = (0.66 + r() * 0.52) * (d < 2.4 ? 0.86 : 1);
       at.push(px, height(px, pz) - 0.02, pz, s); turn.push((r() - 0.5) * 1.5 - px * 0.012, r() * 0.9, r(), r());
     }
-    if (!at.length) continue;
+    if (!at.length) return;
     const y = height(cx + size / 2, cz + size / 2), c: Chunk = { center: new THREE.Vector3(cx + size / 2, y + 0.8, cz + size / 2), mesh: [], radius: size * 0.75 + 1.2 };
     const A = new THREE.InstancedBufferAttribute(new Float32Array(at), 4), T = new THREE.InstancedBufferAttribute(new Float32Array(turn), 4);
     for (const src of geos) {
@@ -177,7 +183,11 @@ function sunflowers(small: boolean) {
       const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.visible = false; c.mesh.push(m); group.add(m);
     }
     chunks.push(c);
-  }
+  };
+  const front = (x: number) => 15 + Math.sin(x * 0.5) * 1.2 + Math.abs(x) * 0.05;
+  for (let cx = -span; cx < span; cx += size) for (let cz = 14; cz < 95; cz += size) plant(cx, cz, r, (x, z) => z < front(x));
+  /* the field also comes up to the garden on both sides, in soft curves, so the house stands between flowers */
+  for (let cx = -18; cx < 18; cx += size) for (const cz of [-2.5, 6.5]) plant(cx, cz, beside, (x, z) => z >= Math.min(front(x), 15.5) || Math.abs(x) < 4.6 + (z - 6.5) * -0.12 + Math.sin(z * 0.9) * 0.5 || z < Math.max(1.5, 13.4 - (Math.abs(x) - 4) * 0.95) + Math.sin(x * 0.8) * 0.6, 1.25);
   const near = small ? 7 : 11, mid = small ? 24 : 42;
   return { group, uniforms, cull(cam: THREE.Vector3) { for (const c of chunks) { const d = c.center.distanceTo(cam) - c.radius * 0.5, l = d < near ? 0 : d < mid ? 1 : 2; c.mesh.forEach((m, i) => { m.visible = i === l; }); } } };
 }
