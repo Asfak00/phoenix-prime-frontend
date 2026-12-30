@@ -3,7 +3,7 @@ import { height } from "./env";
 import { Track, type Key } from "./track";
 
 /**
- * The opening, once a day: the logo falls like a seed, the field springs up around it, a home builds itself, the people who live and
+ * The opening: the logo falls like a seed, the field springs up around it, a home builds itself, the people who live and
  * care there appear, and the phoenix rises and leads the camera to the first page. Times are in seconds.
  */
 export const LAND = new THREE.Vector3(0, 0, 9), LENGTH = 7.2, TITLES = 6.05;

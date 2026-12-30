@@ -49,7 +49,7 @@
   },
   "opening": {
     "on": true,
-    "hours": 24,
+    "hours": 0,
     "skip": "Skip"
   }
 }

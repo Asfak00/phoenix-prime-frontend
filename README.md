@@ -40,7 +40,7 @@ Every text and picture address is in `/content`. Nothing is written inside the p
 An empty phone, address or hours is hidden. The reviews part appears with the first review.
 In `lists/services.json`, `room` is the room of the 3D home (bath, kitchen, medicine, laundry, skills, door, living, bedroom) and `time` (24 hour, like `08:30`) sets the light and the clock. `play` is the text of the small action in that room ("Turn the tap on or off"); leave it empty to hide the button.
 
-**The opening** is in `pages/site.json` under `opening`: `on` (true or false), `hours` (how long before the same visitor sees it again, 24 now) and `skip` (the text of the skip button). The logo coin uses `public/brand/opening-ring.webp` and `public/brand/opening-picture.webp`; if the logo changes, change these too.
+**The opening** is in `pages/site.json` under `opening`: `on` (true or false), `hours` (how long before the same visitor sees it again; 0 now, so it plays on every page load) and `skip` (the text of the skip button). The logo coin uses `public/brand/opening-ring.webp` and `public/brand/opening-picture.webp`; if the logo changes, change these too.
 
 ## Connecting your REST API
 

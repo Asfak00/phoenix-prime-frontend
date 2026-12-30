@@ -5,7 +5,7 @@ import { stage } from "./Stage";
 
 const KEY = "phoenix-opening";
 /**
- * The opening of a first visit. The logo drops in as a heavy coin. When the 3D world is ready the coin jumps, falls and hits the ground, and from
+ * The opening of a visit. The logo drops in as a heavy coin. When the 3D world is ready the coin jumps, falls and hits the ground, and from
  * that spot the paper opens onto the field, where the story in world/story.ts runs: flowers, home, people, phoenix. Then the first page takes over.
  * A tiny script decides before the first paint, so the page never flashes. The coin moves with CSS at once; the rest starts when the world is ready.
  */
