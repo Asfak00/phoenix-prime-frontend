@@ -1,17 +1,15 @@
 import * as THREE from "three";
-import { LETTER } from "./env";
 
 /**
  * The lens. The scene is drawn once into a picture that can hold very bright light, and everything a real camera adds is done here:
  * glow around bright things, rays that fall past the phoenix, soft focus in front of and behind the subject, and the film colours.
- * The letters of the titles take no part in it: they give no glow, get none and stay sharp, so they can always be read.
+ * No text is part of this picture. Titles and words are page text in front of it, so nothing here can soften them.
  */
 export type Lens = { focus: number; /** Things nearer than this get soft. */ near: number; blur: number; /** Soft focus of far things, 0 to 1 of blur. */ far: number; glow: number; rays: number; dim: number; sun: THREE.Vector3; /** The ring a click sends over the picture: x, y (0 to 1), seconds since, strength. */ wave?: THREE.Vector4 };
 const FULL = `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 /* metres from the camera. The main picture keeps 1 / metres in its fourth number, 0 for the sky (see OUT in env.ts) */
-const INK = /* glsl */ `float ink(float a){ return smoothstep(13.0, ${(LETTER / 4).toFixed(1)}, a); }`;
-const DEPTH = /* glsl */ `${INK} float away(float a){ return a > 13.0 ? uFocus : 1.0 / max(a, 0.0012); }`;
-/* sharp things give no colour to the blur, so no halo stands around the letters */
+const DEPTH = /* glsl */ `float away(float a){ return 1.0 / max(a, 0.0012); }`;
+/* sharp things give no colour to the blur, so no halo stands around them */
 const FAR = `float far(float z){ return clamp((1.0 - uFocus / z) * uBlur * 1.5 - 0.16, 0.0, 1.0); }`;
 const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, more: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: `varying vec2 vUv;\n${fragmentShader}`, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...more });
 const tex = () => ({ value: null as THREE.Texture | null }), v2 = () => ({ value: new THREE.Vector2() });
@@ -21,9 +19,9 @@ export class Post {
   main: THREE.WebGLRenderTarget; /** A tiny twin of the main picture: things are drawn here once in advance. */ warm: THREE.WebGLRenderTarget;
   private half: THREE.WebGLRenderTarget[] = []; private soft: THREE.WebGLRenderTarget[]; private ray: THREE.WebGLRenderTarget[];
   private stage = new THREE.Scene(); private eye = new THREE.Camera(); private tri: THREE.Mesh; private w = 2; private h = 2;
-  private down = pass(/* glsl */ `uniform sampler2D tMap; uniform vec2 uStep; uniform float uFirst; ${INK}
-    vec4 get(vec2 o){ vec4 t = texture2D(tMap, vUv + o * uStep); return vec4(min(t.rgb, vec3(24.0)), uFirst > 0.5 ? 1.0 - ink(t.a) : 1.0); } float w(vec4 c){ return mix(1.0, 1.0 / (1.0 + max(c.r, max(c.g, c.b))), uFirst) * c.a; }
-    void main(){ vec4 a = get(vec2(0.0)), b = get(vec2(-1.0, -1.0)), c = get(vec2(1.0, -1.0)), d = get(vec2(-1.0, 1.0)), e = get(vec2(1.0, 1.0)); float A = w(a) * 4.0, B = w(b), C = w(c), D = w(d), E = w(e); gl_FragColor = vec4((a.rgb * A + b.rgb * B + c.rgb * C + d.rgb * D + e.rgb * E) / max(A + B + C + D + E, 0.0001), 1.0); }`, { tMap: tex(), uStep: v2(), uFirst: { value: 0 } });
+  private down = pass(/* glsl */ `uniform sampler2D tMap; uniform vec2 uStep; uniform float uFirst;
+    vec4 get(vec2 o){ vec4 t = texture2D(tMap, vUv + o * uStep); return vec4(min(t.rgb, vec3(24.0)), 1.0); } float w(vec4 c){ return mix(1.0, 1.0 / (1.0 + max(c.r, max(c.g, c.b))), uFirst); }
+    void main(){ vec4 a = get(vec2(0.0)), b = get(vec2(-1.0, -1.0)), c = get(vec2(1.0, -1.0)), d = get(vec2(-1.0, 1.0)), e = get(vec2(1.0, 1.0)); float A = w(a) * 4.0, B = w(b), C = w(c), D = w(d), E = w(e); gl_FragColor = vec4((a.rgb * A + b.rgb * B + c.rgb * C + d.rgb * D + e.rgb * E) / (A + B + C + D + E), 1.0); }`, { tMap: tex(), uStep: v2(), uFirst: { value: 0 } });
   private up = pass(/* glsl */ `uniform sampler2D tMap; uniform vec2 uStep; uniform float uMix;
     void main(){ vec3 c = vec3(0.0); vec2 s = uStep; c += texture2D(tMap, vUv + vec2(-s.x, 0.0) * 2.0).rgb + texture2D(tMap, vUv + vec2(s.x, 0.0) * 2.0).rgb + texture2D(tMap, vUv + vec2(0.0, s.y) * 2.0).rgb + texture2D(tMap, vUv - vec2(0.0, s.y) * 2.0).rgb; c += (texture2D(tMap, vUv + s).rgb + texture2D(tMap, vUv - s).rgb + texture2D(tMap, vUv + vec2(s.x, -s.y)).rgb + texture2D(tMap, vUv + vec2(-s.x, s.y)).rgb) * 2.0; gl_FragColor = vec4(c / 12.0, uMix); }`, { tMap: tex(), uStep: v2(), uMix: { value: 0.6 } }, { transparent: true, blending: THREE.NormalBlending });
   /* soft focus: colour in rgb, and in alpha how much a near thing spreads over what is behind it */
@@ -40,7 +38,7 @@ export class Post {
       vec2 uv = vUv; float ring = 0.0; if (uWave.w > 0.002) { vec2 d = (vUv - uWave.xy) * vec2(uAspect, 1.0); float r = length(d), q = r - uWave.z * 0.9; ring = exp(-q * q * 220.0) * uWave.w * exp(-uWave.z * 2.3); uv -= d / max(r, 0.002) / vec2(uAspect, 1.0) * ring * 0.024; }
       vec4 m = texture2D(tMain, uv); vec3 c = m.rgb;
       if (uBlur > 0.01) { vec4 s = texture2D(tSoft, uv); c = mix(c, s.rgb, clamp(max(far(away(m.a)) * 1.3, s.a * 1.5), 0.0, 1.0)); }
-      vec3 g = texture2D(tGlow, uv).rgb; float open1 = 1.0 - ink(m.a); c = mix(c, g, uGlow * open1) + g * g * uGlow * 0.10 * open1; if (uRays > 0.004) c += texture2D(tRay, uv).rgb * uRays * open1; c += (g + vec3(0.10, 0.05, 0.02)) * vec3(1.0, 0.62, 0.3) * ring * 0.55;
+      vec3 g = texture2D(tGlow, uv).rgb; c = mix(c, g, uGlow) + g * g * uGlow * 0.10; if (uRays > 0.004) c += texture2D(tRay, uv).rgb * uRays; c += (g + vec3(0.10, 0.05, 0.02)) * vec3(1.0, 0.62, 0.3) * ring * 0.55;
       vec2 q = (vUv - 0.5) * vec2(mix(1.0, uAspect, 0.55), 1.0); c *= mix(1.0, smoothstep(1.05, 0.22, length(q)), 0.46) * (1.0 - uDim);
       /* film curve: strong oranges roll toward gold, the way fire does, and never wash out to pink */
       vec3 k = 1.0 - exp(-max(c, 0.0) * 1.34); k = mix(k, k * k * (3.0 - 2.0 * k), 0.46);

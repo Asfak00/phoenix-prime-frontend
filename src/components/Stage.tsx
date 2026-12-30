@@ -32,17 +32,17 @@ export function Stage() {
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null), path = usePathname(), measure = useRef<((animate: boolean) => void) | null>(null), [still, setStill] = useState("");
 
   useEffect(() => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, el = canvas.current!, wrap = box.current!; let stops: Stop[] = [], dead = false, last = 0, flat = false, shown = ""; const html = document.documentElement; html.classList.add("js"); const cues = new Cues((e, on) => { if (e.dataset.ink !== undefined) stage.world?.ink.show(e, on); else if (e.dataset.veil) stage.world?.veil.set(e, on ? Number(e.dataset.veil) : 0, !!e.dataset.low); }, calm);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, el = canvas.current!, wrap = box.current!; let stops: Stop[] = [], dead = false, last = 0, flat = false, shown = ""; const html = document.documentElement; html.classList.add("js"); const cues = new Cues((e, on) => { if (e.dataset.ink !== undefined) stage.world?.ink.show(e, on); else if (e.dataset.veil) stage.world?.veil.set(e, on); }, calm);
     /* No 3D on this device: a still picture of the same view for every stop. */
     const noWorld = () => { flat = true; html.classList.remove("world-ready", "ink-on"); html.classList.add("no-world"); read(false); };
     const lenis = calm ? null : new Lenis({ lerp: 0.105, wheelMultiplier: 0.95, autoRaf: false }); stage.lenis = lenis; lenis?.on("scroll", ScrollTrigger.update); gsap.ticker.lagSmoothing(0);
     const size = () => { const w = wrap.clientWidth, h = wrap.clientHeight; stage.world?.resize(w, h, freeArea(w, h)); };
     const read = (animate: boolean) => {
       const main = document.getElementById("main")!; stops = [...main.querySelectorAll<HTMLElement>("[data-stop]")].map((e) => { const r = e.getBoundingClientRect(); return { kind: e.dataset.stop!, room: e.dataset.room, time: e.dataset.time, shapes: e.dataset.shapes?.split(" "), top: r.top + scrollY, height: r.height }; }); cues.read(main); cues.move(scrollY); const w = stage.world;
-      if (w && stops.length) { w.setStops(stops, innerHeight, animate); if (animate) w.scroll(scrollY, true); if (w.ready && !calm) letters(w); }
+      if (w && stops.length) { w.setStops(stops, innerHeight, animate); if (animate) w.scroll(scrollY, true); if (w.ready && !calm) photos(w); }
     };
-    /* The titles become part of the 3D scene. On the first load they are taken over without a jump. */
-    let first = true; const letters = (w: World) => { w.ink.sync([...document.getElementById("main")!.querySelectorAll<HTMLElement>("[data-ink]")]); const opening = html.classList.contains("opening-on") && !html.classList.contains("opening-out"); if (first && opening) w.ink.wait = true; if (first && !opening) for (const e of document.querySelectorAll<HTMLElement>("[data-ink].is-on")) w.ink.show(e, true, e.dataset.ink !== "photo"); first = false; cues.repeat(); };
+    /* The photographs become part of the 3D scene. On the first load they wait until they are called. Titles stay page text, so they are always sharp. */
+    let first = true; const photos = (w: World) => { w.ink.sync([...document.getElementById("main")!.querySelectorAll<HTMLElement>("[data-ink]")]); const opening = html.classList.contains("opening-on") && !html.classList.contains("opening-out"); if (first && opening) w.ink.wait = true; if (first && !opening) for (const e of document.querySelectorAll<HTMLElement>("[data-ink].is-on")) w.ink.show(e, true); first = false; cues.repeat(); };
     measure.current = read;
     /* The mouse: what is under it gets a name and a hand, and answers a click. */
     let mx = 0, my = 0, mine = false, moved = 0; const word = (h: Hit | null) => { if (!h || !("room" in h)) return ""; const d = document.querySelector<HTMLElement>(`[data-room="${h.room}"]`)?.dataset; return (h.kind === "room" ? d?.label : h.kind === "light" ? d?.light : d?.play) ?? ""; };
@@ -53,7 +53,7 @@ export function Stage() {
     const tap = (e: MouseEvent) => {
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href*='#']"); if (a && a.pathname === location.pathname && goToRoom(a.hash.slice(1))) { e.preventDefault(); history.replaceState(history.state, "", a.hash); return; }
       const own = (e.target as Element).closest<HTMLElement>("[data-ink]"), w = stage.world;
-      /* titles and photographs are part of the scene: a click runs through them as a wave */
+      /* photographs are part of the scene: a click runs through them as a wave */
       if (own && w?.active && !calm && !String(getSelection())) { if (w.ink.hit(own, e.clientX, e.clientY)) { w.ripple(e.clientX, e.clientY, 0.8); w.spark(e.clientX, e.clientY, 26); } return; }
       if (!stage.world?.active || (e.target as Element).closest(OWN) || String(getSelection())) return; const h = stage.world.tap((e.clientX / innerWidth) * 2 - 1, (e.clientY / wrap.clientHeight) * 2 - 1); if (h) stage.world.ripple(e.clientX, e.clientY, h.kind === "sky" || h.kind === "field" ? 0.8 : 1); if (h?.kind === "room") goToRoom(h.room);
     };
@@ -70,7 +70,7 @@ export function Stage() {
       if (dead) return; const lite = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData; if (lite) return noWorld();
       try {
         const { World } = await import("@/world/world"); if (dead) return; const nav = navigator as { deviceMemory?: number }, small = !wide() || matchMedia("(pointer: coarse)").matches || (nav.deviceMemory ?? 8) <= 4, w = new World(el, small, calm); stage.world = w; if (process.env.NODE_ENV !== "production") (window as unknown as { world: World }).world = w;
-        size(); read(false); w.scroll(scrollY, true); w.onReady = () => { if (!calm) letters(w); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add("world-ready"); setTimeout(() => { if (!dead && !calm && stage.world) html.classList.add("ink-on"); }, html.classList.contains("opening-on") ? 0 : 950); })); }; await w.load(); if (dead) w.dispose();
+        size(); read(false); w.scroll(scrollY, true); w.onReady = () => { if (!calm) photos(w); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add("world-ready"); setTimeout(() => { if (!dead && !calm && stage.world) html.classList.add("ink-on"); }, html.classList.contains("opening-on") ? 0 : 950); })); }; await w.load(); if (dead) w.dispose();
       } catch (e) { console.warn("3D is not available here, showing pictures instead.", e); stage.world = null; noWorld(); }
     };
     const hasIdle = typeof requestIdleCallback === "function", id: number = hasIdle ? requestIdleCallback(start, { timeout: 900 }) : Number(setTimeout(start, 300));

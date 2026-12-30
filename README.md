@@ -63,12 +63,12 @@ An answer may be the plain JSON or `{ "data": ... }`. New content shows after ab
 | `house.ts` | the home, the wall that opens in pieces, what moves in the rooms |
 | `phoenix.ts`, `guide.ts`, `land.ts`, `sky.ts` | the bird, the feather, the field, the sky |
 | `shapes.ts` | the pictures made of sparks (hands, heart, shield and so on) |
-| `ink.ts` | the big titles and photos as 3D letters: any element with `data-ink` |
+| `ink.ts` | the photos that float in the scene (any figure with `data-ink`) and the dark shade behind texts (`data-veil`) |
 | `post.ts`, `env.ts` | glow, blur and colour of the final picture, and reflections |
 
 Devices without 3D, and visitors who ask for less movement, get still pictures or a calm version (`public/world/still`).
 
-**When a text shows.** `data-cue="from to"` on an element says at which part of its scene it is there. The rules are at the top of `src/components/cues.ts`. A text that has begun to arrive always finishes and stays a moment, also when someone scrolls fast. `data-far` says how many metres in front of the camera a 3D title stands. Flowers that are nearer cover it, so look at a changed title on a large screen, an upright phone and a flat phone.
+**When a text shows.** `data-cue="from to"` on an element says at which part of its scene it is there. The rules are at the top of `src/components/cues.ts`. A text that has begun to arrive always finishes and stays a moment, also when someone scrolls fast. `data-far` says how many metres in front of the camera a photo stands; nearer things cover it. All titles are normal page text in front of the 3D picture, with no glow and no blur, because the client wants them as clear as the small texts. If a title stands on something bright, darken the picture behind it with `data-veil`, never with light around the letters.
 
 **The five people** (Maya, Sam, Rose, Walter, Leo) are invented figures. Their source is `../people-3d` (`people.py` makes the people, `props.py` the things they hold). They need Python with numpy, not Blender: `python people.py <new folder>` and `python props.py <same folder>`, then in `site`: `node scripts/prepare-people.mjs <new folder>`.
 
@@ -83,4 +83,4 @@ Devices without 3D, and visitors who ask for less movement, get still pictures o
 
 The model that belongs to the current light is kept in `../house-3d/baked`. Made with Blender 5.3.
 
-**Clicks.** People wave, big things spin away, the house wall answers a knock, a click in a room moves something there, a click on the lamp switches it, a room in the open house takes you inside, and the phoenix, the sunflowers, the sparks and the titles answer too. This is in `src/world/world.ts` (`pick`, `tap`), `cast.ts` (`greet`) and `house.ts` (`play`, `knock`). A link like `/services#kitchen` opens the page inside that room.
+**Clicks.** People wave, big things spin away, the house wall answers a knock, a click in a room moves something there, a click on the lamp switches it, a room in the open house takes you inside, and the phoenix, the sunflowers, the sparks and the photos answer too. This is in `src/world/world.ts` (`pick`, `tap`), `cast.ts` (`greet`) and `house.ts` (`play`, `knock`). A link like `/services#kitchen` opens the page inside that room.

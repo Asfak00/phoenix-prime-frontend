@@ -18,21 +18,19 @@ export class Clouds {
     this.map = puffs(renderer); const r = rand(23), list: number[][] = [], n = small ? 46 : 84;
     for (let i = 0; i < n; i++) { const far = Math.pow(i / n, 1.5), z = 74 - far * 250, wide = 26 + far * 120, x = (((i * 0.61803) % 1) * 2 - 1) * wide, size = 11 + far * 30 + r() * 9; list.push([x, DECK - 3 - far * 2 + (r() - 0.5) * 5, z, size, Math.floor(r() * 8), (r() - 0.5) * 0.5, 0.75 + r() * 0.25, r()]); }
     list.sort((a, b) => a[2] - b[2]); const g = (this.g = new THREE.InstancedBufferGeometry()), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute("position", q.attributes.position); g.setAttribute("uv", q.attributes.uv); g.setAttribute("aAt", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((a) => a.slice(0, 4))), 4)); g.setAttribute("aLook", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((a) => a.slice(4))), 4)); g.instanceCount = n;
-    this.u = { ...useEnv(), tPuff: { value: this.map.texture }, uOn: { value: 0 }, uSplit: { value: 14 } };
-    /* drawn in two halves, behind and in front of the letters */
-    for (const near of [0, 1]) {
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...CLEAR, defines: { NEAR: near }, uniforms: this.u,
-        vertexShader: /* glsl */ `attribute vec4 aAt, aLook; uniform float uTime, uSplit; varying vec2 vUv, vTurn; varying vec3 vP; varying float vA, vTop;
+    this.u = { ...useEnv(), tPuff: { value: this.map.texture }, uOn: { value: 0 } };
+    /* drawn before the dark shade behind the titles (see Veil in ink.ts), so no cloud ever lies brightly behind a text */
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...CLEAR, uniforms: this.u,
+        vertexShader: /* glsl */ `attribute vec4 aAt, aLook; uniform float uTime; varying vec2 vUv, vTurn; varying vec3 vP; varying float vA, vTop;
         void main(){ vec3 c = aAt.xyz; c.x += sin(uTime * 0.05 + aLook.w * 6.0) * 2.4 + uTime * 0.12; float d = -(viewMatrix * vec4(c, 1.0)).z; vA = aLook.z * smoothstep(1.5, 9.0, d);
-          if (d < 0.5 || (NEAR == 1) != (d < uSplit)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          if (d < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
           float a = aLook.y + sin(uTime * 0.04 + aLook.w * 9.0) * 0.05; vTurn = vec2(cos(a), sin(a)); vec2 q = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * position.xy * aAt.w * vec2(1.5, 0.86); vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vP = c + right * q.x + up * q.y; vTop = position.y + 0.5;
           vUv = (vec2(mod(aLook.x, 4.0), floor(aLook.x / 4.0)) + uv) / vec2(4.0, 2.0); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
         fragmentShader: /* glsl */ `varying vec2 vUv, vTurn; varying vec3 vP; varying float vA, vTop; uniform sampler2D tPuff; uniform float uOn; uniform vec3 uCloudLit, uCloudDark; ${LIGHT}
         void main(){ vec3 t = texture2D(tPuff, vUv).rgb; float a = t.r * vA * uOn; if (a < 0.004) discard; vec3 v = normalize(vP - cameraPosition); vec2 g = (t.gb - 0.5) * 2.0; g = vec2(g.x * vTurn.x - g.y * vTurn.y, g.x * vTurn.y + g.y * vTurn.x); vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
           float side = dot(uSunDir, right), lit = clamp(0.30 + g.y * 1.25 + g.x * side * 1.1 + vTop * 0.34, 0.0, 1.0), s = max(dot(v, uSunDir), 0.0), thin = 1.0 - t.r;
           vec3 c = mix(uCloudDark * 0.42, uCloudLit * 0.74, lit * lit) + uSunCol * (pow(s, 8.0) * (0.02 + thin * 0.20) + pow(s, 60.0) * thin * 0.8) + uSunCol * lit * lit * 0.05; gl_FragColor = vec4(air(c, vP, cameraPosition), a * 0.94); ${OUT_CLEAR} }` }));
-      m.frustumCulled = false; m.renderOrder = near ? 26 : 21; this.group.add(m);
-    }
+    m.frustumCulled = false; m.renderOrder = 21; this.group.add(m);
   }
   /** The layer shows only when the camera is near or above it. From the field the open sky stays free. */
   tick(on: number) { this.u.uOn.value = on; this.group.visible = on > 0.004; }

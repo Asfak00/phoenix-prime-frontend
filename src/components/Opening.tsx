@@ -23,7 +23,7 @@ export function Opening({ hours, skip }: { hours: number; skip: string }) {
       tl = gsap.timeline().to(jump, { scaleY: 0.86, scaleX: 1.07, y: 14, duration: 0.2, ease: "power2.out" }, 0).to(jump, { scaleX: 0.62, scaleY: 0.62, y: -size.height * 0.42, duration: 0.42, ease: "power2.out" }, 0.2).to(jump, { scaleX: small, scaleY: small, y: down, duration: 0.4, ease: "power2.in" }, 0.62).to(coin, { rotateY: "+=1080", rotateX: 18, duration: 0.82, ease: "power1.inOut" }, 0.2).to(shade, { scale: 0.35, opacity: 0, duration: 0.42 }, 0.2)
         .add(() => { if (!flat) { w.begin(); if (hurry) w.hurry(); } root.classList.add("opening-seen"); }, 1.02).set(jump, { opacity: 0 }, 1.04).to(hole, { r: all, duration: 0.85, ease: "power2.inOut", onUpdate: cut }, 1.02);
       if (flat) tl.add(() => root.classList.add("opening-out"), 1.5).add(end, 2.1);
-      else tl.add(() => { view.style.clipPath = ""; root.classList.add("opening-open"); const watch = () => { if (over) return; const t = w.storyTime; if (t > 6 && !root.classList.contains("opening-out")) { w.titles(); root.classList.add("opening-out"); } if (w.over) end(); else raf = requestAnimationFrame(watch); }; watch(); }, 1.9);
+      else tl.add(() => { view.style.clipPath = ""; root.classList.add("opening-open"); const watch = () => { if (over) return; const t = w.storyTime; if (t > 6 && !root.classList.contains("opening-out")) { w.photos(); root.classList.add("opening-out"); } if (w.over) end(); else raf = requestAnimationFrame(watch); }; watch(); }, 1.9);
       if (hurry) tl.timeScale(3);
     };
     const wait = () => {

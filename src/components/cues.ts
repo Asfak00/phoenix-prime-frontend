@@ -40,6 +40,6 @@ export class Cues {
   }
   private set(c: Cue, on: boolean, now: number) { c.on = on; if (on) c.since = now; if (c.one) { if (on) c.one.cue = c; else if (c.one.cue === c || c.one.cue?.el === c.el) { c.one.cue = null; c.one.free = now + GAP; } } this.mark(c.el, on); }
   private mark(el: HTMLElement, on: boolean) { el.classList.toggle("is-on", on); this.tell(el, on); }
-  /** Tells the 3D world again what is there now, after it has drawn the titles anew. */
+  /** Tells the 3D world again what is there now, after it has taken over the photographs anew. */
   repeat() { for (const c of [...this.list, ...this.views]) if (c.on !== null) this.tell(c.el, c.on); }
 }

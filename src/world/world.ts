@@ -66,9 +66,7 @@ export class World {
    */
   /** Everybody is in place; every room is there and has been drawn once. */
   whole = false; settled = false; get quiet() { return this.settled && !this.fresh.length; }
-  /** One title and one photo, with the parts they are made of. */
-  private letters() { const g = this.ink.group.children as THREE.Mesh[], pick = [g.find((m) => m.userData.key !== "photo"), g.find((m) => m.userData.key === "photo")].filter((m) => !!m); return pick.flatMap((m) => [m, ...(m.children as THREE.Mesh[])]); }
-  private warm() { this.fresh.push(...this.cast.meshes, ...this.letters()); this.house.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.fresh.push(o as THREE.Mesh); }); }
+  private warm() { const photo = this.ink.group.children[0]; this.fresh.push(...this.cast.meshes); if (photo) this.fresh.push(photo as THREE.Mesh, ...(photo.children as THREE.Mesh[])); this.house.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.fresh.push(o as THREE.Mesh); }); }
   private fresh: THREE.Mesh[] = []; private idle: (() => Promise<void>) | null = null;
   private warmOne() {
     const o = this.fresh.pop()!, c = this.cam.clone(), r = this.r; this.house.update(this.v[7], 1, 8, 0); c.clearViewOffset(); c.position.set(0, 3.5, 20); c.lookAt(0, 3, 0); c.updateMatrixWorld(); c.layers.set(5); o.layers.enable(5); const culled = o.frustumCulled, hid: THREE.Object3D[] = []; o.frustumCulled = false; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) { hid.push(q); q.visible = true; }
@@ -88,15 +86,14 @@ export class World {
   private story: Story | null = null;
   get flying() { return this.blend > 0.12; }
   /** Everything is taken back to an empty morning field. */
-  private inked = 0;
-  hold() { this.inked = 0; this.ink.wait = true; this.house.built = 0; this.grow(0); this.story = new Story(this.tall, this.tall ? 50 : 38, (name, at) => { const n = at.clone().project(this.cam); this.sparks.burst(at, name === "seed" ? 110 : name === "bird" ? 150 : 16, name === "folk" ? 0.8 : name === "bird" ? 3 : 1.6); if (name !== "folk") this.lens.wave!.set(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, 0, name === "seed" ? 1.6 : 1.1); }); this.story.rate = 0; }
+  hold() { this.ink.wait = true; this.house.built = 0; this.grow(0); this.story = new Story(this.tall, this.tall ? 50 : 38, (name, at) => { const n = at.clone().project(this.cam); this.sparks.burst(at, name === "seed" ? 110 : name === "bird" ? 150 : 16, name === "folk" ? 0.8 : name === "bird" ? 3 : 1.6); if (name !== "folk") this.lens.wave!.set(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, 0, name === "seed" ? 1.6 : 1.1); }); this.story.rate = 0; }
   /** True when the opening can run without a stop: the people are there and have been drawn once. */
-  get set() { return this.ready && this.cast.ready && this.inked >= 90 && !this.fresh.length; }
+  get set() { return this.ready && this.cast.ready && !this.fresh.length; }
   begin() { if (this.story) this.story.rate = 1; }
   /** A visitor in a hurry sees it four times as fast. */
   hurry() { if (this.story) this.story.rate = 4; }
   get storyTime() { return this.story?.t ?? 0; } get over() { return !this.story || this.story.done; }
-  titles() { this.ink.wait = false; }
+  photos() { this.ink.wait = false; }
   /** The opening is over, or was left early: everything stands in its place. */
   release() { this.story = null; this.ink.wait = false; this.house.built = 1; this.land.flowers.uniforms.uGrow.value.w = 0; }
   private grow(r: number) { this.land.flowers.uniforms.uGrow.value.set(LAND.x, LAND.z, r, r < 130 ? 1 : 0); }
@@ -234,9 +231,8 @@ export class World {
     if (this.still) { const s = this.calm(this.goal); if (this.drawn && Math.abs(s - this.s) < 1) return; this.s = s; this.time = 2; this.embers.power = this.formAt().power; this.embers.to(this.formAt().k, true); this.apply(0); this.apply(0); this.draw(); this.drawn = true; return; }
     this.time += dt; this.s += (this.goal - this.s) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.goal - this.s) < 0.05) this.s = this.goal;
     if (this.blend > 0) this.blend = Math.max(0, this.blend - dt / 1.7); this.mouse.lerp(this.aim, 1 - Math.exp(-dt * 3)); this.answer(dt);
-    if (this.story && !this.story.rate && this.inked < 90) { const l = this.letters(); this.inked = l.length ? 90 : this.inked + 1; this.fresh.push(...l); }
     if (this.fresh.length && this.v.length && !this.story?.rate) { this.warmOne(); if (this.story) for (let i = 0; i < 3 && this.fresh.length; i++) this.warmOne(); }
-    this.apply(dt); this.draw(); this.pace(dt);
+    this.pace(dt); /* before the drawing: a change of size empties the picture, and an empty one must never be shown */ this.apply(dt); this.draw();
   }
   private draw() { this.r.info.reset(); this.post.render(this.scene, this.cam, this.lens, this.time); }
   private formAt() { let f = this.forms[0] ?? { s: 0, k: "stream" as ShapeKey, power: 0 }; for (const x of this.forms) if (this.s >= x.s) f = x; return f; }
@@ -281,7 +277,7 @@ export class World {
     const inside = open > 0.4 ? THREE.MathUtils.smoothstep(9 - p.z, 0, 5) : 0; this.clouds.tick(THREE.MathUtils.smoothstep(p.y, 5, 13)); this.airy.tick(lerp(1, 0.55, inside) * (1 - THREE.MathUtils.smoothstep(p.y, 14, 20) * 0.6), lerp(14, 3.2, inside), (1 - inside) * (1 - THREE.MathUtils.smoothstep(p.y, 9, 15)) * (1 - THREE.MathUtils.smoothstep(open, 0, 0.6)), pxs);
     /* the lens */
     const sun = this.lens.sun.copy(env.uSunDir.value).multiplyScalar(500).add(p).project(c), high = env.uSunDir.value.y, L = this.lens; L.focus = focus || dist; L.near = lerp(Math.min(L.focus, this.h < 500 ? 1.3 : this.free.y > 0 ? 2.6 : 5), L.focus, inside); L.blur = blur; L.far = 1 - night * 0.9; L.dim = dim; L.glow = lerp(0.115, 0.17, night) * (1 - inside * 0.4); L.rays = 0.55 * THREE.MathUtils.smoothstep(high, -0.03, 0.05) * (1 - THREE.MathUtils.smoothstep(high, 0.25, 0.6)) * (1 - night) * (1 - inside);
-    this.flow += ((this.goal - this.s) / Math.max(1, this.h) * 9 - this.flow) * (dt ? 1 - Math.exp(-dt * 6) : 0); if (!this.still) { this.ink.tick(dt, this.w, this.h, this.mouse, sun, this.flow); this.veil.tick(dt, this.free.y > 0); this.burn(dt, c); }
+    this.flow += ((this.goal - this.s) / Math.max(1, this.h) * 9 - this.flow) * (dt ? 1 - Math.exp(-dt * 6) : 0); if (!this.still) { this.ink.tick(dt, this.w, this.h, this.mouse, this.flow); this.veil.tick(dt, this.free.y > 0); }
     if (g.length) this.guide.tick(g, t, dt); else this.guide.group.visible = false;
     /* house */
     if (this.joy > 0) this.joy = Math.max(0, this.joy - dt * 0.08); this.house.update(day, clamp(open, 0, 1), hours, this.panes.now = lerp(Math.max(porch, Math.min(1, this.joy * 5)), this.panes.want, this.panes.own));
@@ -298,10 +294,6 @@ export class World {
     /* the loose pieces of the front hang beside the open house, and leave when the visitor goes in */
     const first = this.stops.find((q) => q.kind === "room" || q.kind === "night"), last = this.stops.findLast((q) => q.kind === "room" || q.kind === "night"); this.house.away = first && last ? THREE.MathUtils.smoothstep(s, first.top - this.h * 0.34, first.top + this.h * 0.16) * (1 - THREE.MathUtils.smoothstep(s, last.top + last.height - this.h * 1.0, last.top + last.height - this.h * 0.3)) : 0;
     this.cast.tall = this.tall; this.cast.update(this.still ? 0 : dt, t, c, open, (k) => { const q = this.stops.find((x) => x.kind === "room" && x.room === k), x = q ? (s - q.top) / q.height : 1; return { p: clamp((x - 0.06) / 0.64, 0, 1), t, u: (this.house.act[k] ?? 0) * ((this.house.force[k] ?? 1) > 0.9 ? 1 : 0.45), turn: this.house.turn[k] ?? 0 }; }, out, fly, this.bird.group.visible ? this.seen.setFromMatrixPosition(this.m4) : null, hand);
-  }
-  /** Embers rise from a title while it leaves. */
-  private burn(dt: number, c: THREE.PerspectiveCamera) {
-    const r = this.ink.leaving(); if (!r || Math.random() > dt * 60 * 0.9) return; for (let i = 0; i < 5; i++) { const v = new THREE.Vector3(((r.left + Math.random() * r.width) / this.w) * 2 - 1, 1 - ((r.top + (0.1 + Math.random() * 0.85) * r.height) / this.h) * 2, 0.5).unproject(c).sub(c.position).normalize().multiplyScalar(6.5).add(c.position); this.sparks.rise(v, 1); }
   }
   private touched = new Set<string>();
   snapshot() { const v = this.veil.mesh, u = [this.ink.group, v]; this.apply(0); for (const m of u) m.visible = false; this.draw(); this.ink.group.visible = true; return this.r.domElement.toDataURL("image/webp", 0.86); }

@@ -21,7 +21,7 @@ export const env = {
 export const useEnv = () => env as unknown as Record<string, THREE.IUniform>;
 
 type Key = { at: number; el: number; az: number; sun: string; power: number; sky: string; skyPower: number; ground: string; top: string; mid: string; low: string; glow: string; lit: string; dark: string; fog: number; night: number };
-/* Colours read from the logo: gold sun, ember glow, plum shadow, olive hills. The sky stays deep enough to carry light letters. */
+/* Colours read from the logo: gold sun, ember glow, plum shadow, olive hills. The sky stays deep enough to carry light text. */
 const KEYS: Key[] = [
   { at: 0.0, el: 4.6, az: 9, sun: "#ffa24a", power: 3.3, sky: "#8a78c4", skyPower: 0.62, ground: "#3a2320", top: "#2a1c55", mid: "#b14f74", low: "#ff9440", glow: "#ff8420", lit: "#ffa868", dark: "#5b3a72", fog: 0.0052, night: 0 },
   { at: 0.08, el: 8, az: 10, sun: "#ffb45e", power: 3.2, sky: "#9c90d0", skyPower: 0.7, ground: "#46302a", top: "#33286c", mid: "#c86e7c", low: "#ffae58", glow: "#ff9a34", lit: "#ffc48a", dark: "#6d4b86", fog: 0.0044, night: 0 },
@@ -96,13 +96,11 @@ vec3 air(vec3 c, vec3 world, vec3 cam) {
  */
 export const OUT_CLEAR = /* glsl */ `gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 40.0);`, OUT = `${OUT_CLEAR} gl_FragColor.a = gl_FragCoord.w;`;
 const keep = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
-/** Glass, clouds, letters. */
+/** Glass, clouds, photographs. */
 export const CLEAR = { ...keep, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
 /** Light that is added: sparks, dust, beams. */
 export const SHINE = { ...keep, blendDst: THREE.OneFactor } as const;
-/** Changes no colour, only says how near the thing is. For letters and photographs, whose own fourth number is opacity. */
-/** What the letters of a title write as their fourth number. No real thing comes so near (the camera sees from 0.08 m, so 12.5 is the most), so post.ts knows them by it. */
-export const LETTER = 100;
+/** Changes no colour, only says how near the thing is. For photographs, whose own fourth number is opacity. */
 export const MARK = { ...keep, depthWrite: true, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } as const;
 
 /** Rolling ground. The same function places every flower, the house and the camera. */
