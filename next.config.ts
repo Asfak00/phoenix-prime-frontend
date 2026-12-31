@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 const imageHost = process.env.CONTENT_IMAGE_HOST;
 
 const config: NextConfig = {
+  async rewrites() { return [{ source: "/api/:path*", destination: (process.env.PHP_API_URL || "http://127.0.0.1:8000") + "/api/:path*" }]; },
   poweredByHeader: false,
   devIndicators: false,
   images: { formats: ["image/avif", "image/webp"], localPatterns: [{ pathname: "/photos/**" }, { pathname: "/brand/**" }], remotePatterns: imageHost ? [{ protocol: "https", hostname: imageHost }] : [] },

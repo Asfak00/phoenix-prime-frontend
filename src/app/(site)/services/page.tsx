@@ -8,7 +8,7 @@ import { getJoins } from "@/server/store";
 
 export async function generateMetadata(): Promise<Metadata> { const { services, home } = await getContent(); return { title: home.services.title, description: services.hero.text, alternates: { canonical: "/services" } }; }
 export default async function Services() {
-  const joins = getJoins(), [{ services, mission, home, about, site }, list, team] = await Promise.all([getContent(), getServices(), getTeam()]);
+  const joins = (await getJoins()), [{ services, mission, home, about, site }, list, team] = await Promise.all([getContent(), getServices(), getTeam()]);
   return (
     <>
       <section className="scene open-hero" data-stop="open"><div className="hold titled"><i className="shade is-low" data-veil="0.95" data-low="1" data-high="0.8" data-cue="-9 0.9" aria-hidden />

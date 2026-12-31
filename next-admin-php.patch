@@ -1,0 +1,402 @@
+diff --git a/next.config.ts b/next.config.ts
+index 0d26084..feb1444 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
+ const imageHost = process.env.CONTENT_IMAGE_HOST;
+ 
+ const config: NextConfig = {
++  async rewrites() { return [{ source: "/api/:path*", destination: (process.env.PHP_API_URL || "http://127.0.0.1:8000") + "/api/:path*" }]; },
+   poweredByHeader: false,
+   devIndicators: false,
+   images: { formats: ["image/avif", "image/webp"], localPatterns: [{ pathname: "/photos/**" }, { pathname: "/brand/**" }], remotePatterns: imageHost ? [{ protocol: "https", hostname: imageHost }] : [] },
+diff --git a/package.json b/package.json
+index d89098e..dc37162 100644
+--- a/package.json
++++ b/package.json
+@@ -9,8 +9,7 @@
+     "build": "next build",
+     "start": "next start -p 3140",
+     "typecheck": "tsc --noEmit",
+-    "images": "node scripts/prepare-images.mjs",
+-    "admin:password": "node scripts/admin-password.mjs"
++    "images": "node scripts/prepare-images.mjs"
+   },
+   "dependencies": {
+     "gsap": "^3.15.1",
+diff --git a/scripts/admin-password.mjs b/scripts/admin-password.mjs
+deleted file mode 100644
+index 5966cee..0000000
+--- a/scripts/admin-password.mjs
++++ /dev/null
+@@ -1,17 +0,0 @@
+-/* Sets the password of the dashboard and signs everybody out: npm run admin:password */
+-import { randomBytes, scryptSync } from "node:crypto";
+-import { existsSync, mkdirSync } from "node:fs";
+-import { join } from "node:path";
+-import { createInterface } from "node:readline";
+-import { DatabaseSync } from "node:sqlite";
+-
+-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+-const ask = (q) => new Promise((ok) => { const r = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY }); r.on("close", () => ok(null)); r.question(q, (a) => { ok(a); r.close(); if (process.stdin.isTTY) process.stdout.write("\n"); }); if (process.stdin.isTTY) r._writeToOutput = (s) => { if (s.includes(q)) process.stdout.write(q); }; });
+-const stop = (m) => { console.error(m); process.exit(1); };
+-let one;
+-if (process.stdin.isTTY) { one = await ask("New password for the dashboard (12 characters or more, it stays hidden): "); if ((await ask("The same again: ")) !== one) stop("The two were not the same. Nothing was changed."); }
+-else { let all = ""; for await (const c of process.stdin) all += c; one = all.replace(/\r?\n$/, ""); }
+-if (!one || one.length < 12) stop("The password needs at least 12 characters. Nothing was changed.");
+-const dir = process.env.DATA_DIR || "data"; mkdirSync(dir, { recursive: true }); const db = new DatabaseSync(join(dir, "phoenix.db"), { timeout: 5000 }), salt = randomBytes(16), key = scryptSync(one.normalize("NFKC"), salt, 64, { N: 65536, r: 8, p: 1, maxmem: 128 * 1024 * 1024 });
+-db.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, ends INTEGER NOT NULL) STRICT; DELETE FROM sessions;");
+-db.prepare("INSERT INTO settings (key, value) VALUES ('password', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(`${salt.toString("hex")}:${key.toString("hex")}`); db.close(); console.log("The password is set. Open /admin on the website to sign in.");
+diff --git a/src/app/(site)/about/page.tsx b/src/app/(site)/about/page.tsx
+index ea8c6dd..33dbf09 100644
+--- a/src/app/(site)/about/page.tsx
++++ b/src/app/(site)/about/page.tsx
+@@ -7,7 +7,7 @@ import { getJoins } from "@/server/store";
+ 
+ export async function generateMetadata(): Promise<Metadata> { const { about } = await getContent(); return { title: about.hero.title, description: about.hero.text[0]?.slice(0, 160), alternates: { canonical: "/about" } }; }
+ export default async function About() {
+-  const joins = getJoins(), [{ about, mission, home, site }, team] = await Promise.all([getContent(), getTeam()]), [lead, ...more] = about.hero.text;
++  const joins = (await getJoins()), [{ about, mission, home, site }, team] = await Promise.all([getContent(), getTeam()]), [lead, ...more] = about.hero.text;
+   return (
+     <>
+       <section className="scene about" data-stop="about" style={{ height: more.length ? undefined : "200svh" }}><div className="hold titled"><i className="shade is-low" data-veil="0.92" data-low="1" data-high="0.66" data-cue="-9 0.35s" aria-hidden />
+diff --git a/src/app/(site)/contact/page.tsx b/src/app/(site)/contact/page.tsx
+index 2fb7afa..62286dc 100644
+--- a/src/app/(site)/contact/page.tsx
++++ b/src/app/(site)/contact/page.tsx
+@@ -7,7 +7,7 @@ import { getJoins } from "@/server/store";
+ 
+ export async function generateMetadata(): Promise<Metadata> { const { contact } = await getContent(); return { title: contact.hero.title, description: contact.hero.text, alternates: { canonical: "/contact" } }; }
+ export default async function Contact() {
+-  const { contact, site } = await getContent(), c = site.contact, tel = c.phone.replace(/[^\d+]/g, ""), joins = getJoins();
++  const { contact, site } = await getContent(), c = site.contact, tel = c.phone.replace(/[^\d+]/g, ""), joins = (await getJoins());
+   return (
+     <section className="scene contact" data-stop="contact"><i className="shade is-side" data-veil="0.93" data-cue="-9 9" aria-hidden />
+       <div className="contact-in">
+diff --git a/src/app/(site)/join/[kind]/page.tsx b/src/app/(site)/join/[kind]/page.tsx
+index d2523e6..d42f3f5 100644
+--- a/src/app/(site)/join/[kind]/page.tsx
++++ b/src/app/(site)/join/[kind]/page.tsx
+@@ -9,9 +9,9 @@ import { getForm } from "@/server/store";
+ type Props = { params: Promise<{ kind: string }> };
+ export const dynamicParams = false;
+ export const generateStaticParams = () => KINDS.map((kind) => ({ kind }));
+-export async function generateMetadata({ params }: Props): Promise<Metadata> { const { kind } = await params; if (!isKind(kind)) return {}; const f = getForm(kind); return { title: f.title, description: f.text || undefined, alternates: { canonical: `/join/${kind}` } }; }
++export async function generateMetadata({ params }: Props): Promise<Metadata> { const { kind } = await params; if (!isKind(kind)) return {}; const f = (await getForm(kind)); return { title: f.title, description: f.text || undefined, alternates: { canonical: `/join/${kind}` } }; }
+ export default async function JoinPage({ params }: Props) {
+-  const { kind } = await params; if (!isKind(kind)) notFound(); const def = getForm(kind), { site } = await getContent(), { email } = site.contact;
++  const { kind } = await params; if (!isKind(kind)) notFound(); const def = (await getForm(kind)), { site } = await getContent(), { email } = site.contact;
+   return (
+     <section className="scene contact" data-stop="contact"><i className="shade is-side" data-veil="0.93" data-cue="-9 9" aria-hidden />
+       <div className="contact-in is-join">
+diff --git a/src/app/(site)/layout.tsx b/src/app/(site)/layout.tsx
+index bb352a3..3d9562c 100644
+--- a/src/app/(site)/layout.tsx
++++ b/src/app/(site)/layout.tsx
+@@ -6,7 +6,7 @@ import { getContent } from "@/content/source";
+ import { getJoins } from "@/server/store";
+ 
+ export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+-  const { site } = await getContent(), { company, contact, opening } = site, joins = getJoins();
++  const { site } = await getContent(), { company, contact, opening } = site, joins = (await getJoins());
+   const org = { "@context": "https://schema.org", "@type": "Organization", name: company.legalName || company.name, logo: company.logo.src || undefined, email: contact.email || undefined, telephone: contact.phone || undefined, address: contact.address.replace(/\s*\n\s*/g, ", ") || undefined, areaServed: contact.serviceArea || undefined, slogan: company.tagline || undefined, url: process.env.NEXT_PUBLIC_SITE_URL };
+   return (
+     <>
+diff --git a/src/app/(site)/page.tsx b/src/app/(site)/page.tsx
+index e58c895..6ae879d 100644
+--- a/src/app/(site)/page.tsx
++++ b/src/app/(site)/page.tsx
+@@ -7,7 +7,7 @@ import { getContent, getReviews, getServices, getTeam } from "@/content/source";
+ import { getJoins } from "@/server/store";
+ 
+ export default async function Home() {
+-  const joins = getJoins(), [{ home, mission, about, site }, services, reviews, team] = await Promise.all([getContent(), getServices(), getReviews(), getTeam()]);
++  const joins = (await getJoins()), [{ home, mission, about, site }, services, reviews, team] = await Promise.all([getContent(), getServices(), getReviews(), getTeam()]);
+   return (
+     <>
+       <section className="scene hero" data-stop="hero"><div className="hold titled"><i className="shade is-low" data-veil="0.9" data-low="1" data-high="0.7" data-cue="-9 0.3s" aria-hidden />
+diff --git a/src/app/(site)/services/page.tsx b/src/app/(site)/services/page.tsx
+index e7d308c..baaac83 100644
+--- a/src/app/(site)/services/page.tsx
++++ b/src/app/(site)/services/page.tsx
+@@ -8,7 +8,7 @@ import { getJoins } from "@/server/store";
+ 
+ export async function generateMetadata(): Promise<Metadata> { const { services, home } = await getContent(); return { title: home.services.title, description: services.hero.text, alternates: { canonical: "/services" } }; }
+ export default async function Services() {
+-  const joins = getJoins(), [{ services, mission, home, about, site }, list, team] = await Promise.all([getContent(), getServices(), getTeam()]);
++  const joins = (await getJoins()), [{ services, mission, home, about, site }, list, team] = await Promise.all([getContent(), getServices(), getTeam()]);
+   return (
+     <>
+       <section className="scene open-hero" data-stop="open"><div className="hold titled"><i className="shade is-low" data-veil="0.95" data-low="1" data-high="0.8" data-cue="-9 0.9" aria-hidden />
+diff --git a/src/app/admin/(desk)/calls/page.tsx b/src/app/admin/(desk)/calls/page.tsx
+index a4cf319..cba2a64 100644
+--- a/src/app/admin/(desk)/calls/page.tsx
++++ b/src/app/admin/(desk)/calls/page.tsx
+@@ -2,4 +2,4 @@ import { mustBeAdmin } from "@/server/auth";
+ import { getPlan } from "@/server/store";
+ import { PlanEditor } from "./PlanEditor";
+ export const metadata = { title: "Call times" };
+-export default async function Calls() { await mustBeAdmin(); return <PlanEditor start={getPlan()} />; }
++export default async function Calls() { await mustBeAdmin(); return <PlanEditor start={(await getPlan())} />; }
+diff --git a/src/app/admin/(desk)/export/route.ts b/src/app/admin/(desk)/export/route.ts
+index 0f15abd..a75cf60 100644
+--- a/src/app/admin/(desk)/export/route.ts
++++ b/src/app/admin/(desk)/export/route.ts
+@@ -6,7 +6,7 @@ import { allRequests, getPlan } from "@/server/store";
+ const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+ export async function GET(req: Request) {
+   if (!(await isAdmin())) return new Response("Please sign in.", { status: 401 }); const kind = new URL(req.url).searchParams.get("form") ?? ""; if (!isKind(kind)) return new Response("Unknown form.", { status: 404 });
+-  const { zone } = getPlan(), list = allRequests(kind), heads = new Map<string, string>(); for (const r of list) for (const a of r.answers) if (!heads.has(a.id)) heads.set(a.id, a.label);
++  const { zone } = (await getPlan()), list = (await allRequests(kind)), heads = new Map<string, string>(); for (const r of list) for (const a of r.answers) if (!heads.has(a.id)) heads.set(a.id, a.label);
+   const rows = [["Received", "Call", "Status", ...heads.values(), "Note"], ...list.map((r) => [showShort(r.created, zone), r.callAt ? showShort(r.callAt, zone) : "", STATUS[r.status], ...[...heads.keys()].map((k) => { const v = r.answers.find((a) => a.id === k)?.value ?? ""; return Array.isArray(v) ? v.join(", ") : v; }), r.note])];
+   return new Response(`\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${kind}-requests.csv"`, "Cache-Control": "no-store" } });
+ }
+diff --git a/src/app/admin/(desk)/forms/[kind]/page.tsx b/src/app/admin/(desk)/forms/[kind]/page.tsx
+index 0f60af4..5dec566 100644
+--- a/src/app/admin/(desk)/forms/[kind]/page.tsx
++++ b/src/app/admin/(desk)/forms/[kind]/page.tsx
+@@ -4,4 +4,4 @@ import { mustBeAdmin } from "@/server/auth";
+ import { getForm } from "@/server/store";
+ import { FormEditor } from "./FormEditor";
+ export async function generateMetadata({ params }: { params: Promise<{ kind: string }> }) { return { title: (await params).kind === "nurse" ? "Nurse form" : "Patient form" }; }
+-export default async function EditForm({ params }: { params: Promise<{ kind: string }> }) { await mustBeAdmin(); const { kind } = await params; if (!isKind(kind)) notFound(); return <FormEditor key={kind} kind={kind} start={getForm(kind)} />; }
++export default async function EditForm({ params }: { params: Promise<{ kind: string }> }) { await mustBeAdmin(); const { kind } = await params; if (!isKind(kind)) notFound(); return <FormEditor key={kind} kind={kind} start={(await getForm(kind))} />; }
+diff --git a/src/app/admin/(desk)/page.tsx b/src/app/admin/(desk)/page.tsx
+index b69d49c..60b97fa 100644
+--- a/src/app/admin/(desk)/page.tsx
++++ b/src/app/admin/(desk)/page.tsx
+@@ -14,7 +14,7 @@ function Rows({ list, zone, now }: { list: Request[]; zone: string; now: number
+ }
+ export default async function Requests({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+   await mustBeAdmin(); const q = await searchParams, one = (k: string) => (typeof q[k] === "string" ? (q[k] as string) : ""), kind = isKind(one("form")) ? (one("form") as "nurse" | "patient") : undefined, status = Object.hasOwn(STATUS, one("status")) ? (one("status") as Status) : undefined, page = Math.min(9999, Math.max(1, Math.floor(Number(one("page"))) || 1));
+-  const { zone } = getPlan(), next = nextCalls(), { rows, total } = listRequests({ kind, status, page }), pages = Math.ceil(total / PAGE), now = Date.now();
++  const { zone } = (await getPlan()), next = (await nextCalls()), { rows, total } = (await listRequests({ kind, status, page })), pages = Math.ceil(total / PAGE), now = Date.now();
+   const to = (x: { form?: string; status?: string; page?: number }) => { const p = new URLSearchParams(), a = { form: kind, status, ...x }; if (a.form) p.set("form", a.form); if (a.status) p.set("status", a.status); if (a.page && a.page > 1) p.set("page", String(a.page)); const s = p.toString(); return s ? `/admin?${s}` : "/admin"; };
+   return (<>
+     <h1>Requests</h1><p className="a-lead">All times are {zoneName(zone)}.</p>
+diff --git a/src/app/admin/(desk)/requests/[id]/page.tsx b/src/app/admin/(desk)/requests/[id]/page.tsx
+index ea232b5..6393242 100644
+--- a/src/app/admin/(desk)/requests/[id]/page.tsx
++++ b/src/app/admin/(desk)/requests/[id]/page.tsx
+@@ -7,7 +7,7 @@ import { RequestForm } from "./RequestForm";
+ 
+ export const metadata = { title: "Request" };
+ export default async function RequestPage({ params }: { params: Promise<{ id: string }> }) {
+-  await mustBeAdmin(); const r = getRequest((await params).id); if (!r) notFound(); const { zone } = getPlan(), answer = (type: string, v: string) => (type === "phone" ? <a href={`tel:${v.replace(/[^\d+]/g, "")}`}>{v}</a> : type === "email" ? <a href={`mailto:${v}`}>{v}</a> : v);
++  await mustBeAdmin(); const r = (await getRequest((await params).id)); if (!r) notFound(); const { zone } = (await getPlan()), answer = (type: string, v: string) => (type === "phone" ? <a href={`tel:${v.replace(/[^\d+]/g, "")}`}>{v}</a> : type === "email" ? <a href={`mailto:${v}`}>{v}</a> : v);
+   return (<>
+     <p><Link href="/admin">Back to all requests</Link></p><h1>{r.name}</h1>
+     <p className="a-lead">{r.kind === "nurse" ? "Nurse" : "Patient"} form, received {showShort(r.created, zone)}</p>
+diff --git a/src/app/admin/actions.ts b/src/app/admin/actions.ts
+index d683d43..e16ad37 100644
+--- a/src/app/admin/actions.ts
++++ b/src/app/admin/actions.ts
+@@ -18,11 +18,11 @@ export async function login(_: string, data: FormData): Promise<string> {
+ }
+ export async function logout() { await signOut(); redirect("/admin/login"); }
+ export async function storeForm(kind: string, def: unknown): Promise<Saved> {
+-  if (!(await isAdmin())) return OUT; if (!isKind(kind)) return { ok: false, message: "This form does not exist." }; const r = formSchema.safeParse(def); if (!r.success) return wrong(r.error); saveForm(kind, r.data); revalidatePath("/", "layout"); return { ok: true };
++  if (!(await isAdmin())) return OUT; if (!isKind(kind)) return { ok: false, message: "This form does not exist." }; const r = formSchema.safeParse(def); if (!r.success) return wrong(r.error); (await saveForm(kind, r.data)); revalidatePath("/", "layout"); return { ok: true };
+ }
+-export async function storePlan(plan: unknown): Promise<Saved> { if (!(await isAdmin())) return OUT; const r = planSchema.safeParse(plan); if (!r.success) return wrong(r.error); savePlan(r.data); revalidatePath("/admin", "layout"); return { ok: true }; }
++export async function storePlan(plan: unknown): Promise<Saved> { if (!(await isAdmin())) return OUT; const r = planSchema.safeParse(plan); if (!r.success) return wrong(r.error); (await savePlan(r.data)); revalidatePath("/admin", "layout"); return { ok: true }; }
+ export async function storeRequest(_: Saved | null, data: FormData): Promise<Saved> {
+   if (!(await isAdmin())) return OUT; const status = String(data.get("status")); if (!Object.hasOwn(STATUS, status)) return { ok: false, message: "Unknown status." };
+-  if (!updateRequest(String(data.get("id")), status as Status, String(data.get("note") ?? "").slice(0, 5000))) return { ok: false, message: "This call cannot come back: its time has been given to somebody else." }; revalidatePath("/admin", "layout"); return { ok: true, message: "Saved." };
++  if (!(await updateRequest(String(data.get("id")), status as Status, String(data.get("note") ?? "").slice(0, 5000)))) return { ok: false, message: "This call cannot come back: its time has been given to somebody else." }; revalidatePath("/admin", "layout"); return { ok: true, message: "Saved." };
+ }
+-export async function removeRequest(data: FormData) { await mustBeAdmin(); deleteRequest(String(data.get("id"))); revalidatePath("/admin", "layout"); redirect("/admin"); }
++export async function removeRequest(data: FormData) { await mustBeAdmin(); (await deleteRequest(String(data.get("id")))); revalidatePath("/admin", "layout"); redirect("/admin"); }
+diff --git a/src/app/admin/login/page.tsx b/src/app/admin/login/page.tsx
+index 39179f0..3d11582 100644
+--- a/src/app/admin/login/page.tsx
++++ b/src/app/admin/login/page.tsx
+@@ -6,5 +6,5 @@ export const metadata = { title: "Sign in" };
+ export const dynamic = "force-dynamic";
+ export default async function Login() {
+   if (await isAdmin()) redirect("/admin");
+-  return <main className="a-login"><Image src="/brand/mark.webp" alt="" width={72} height={72} /><h1>Dashboard</h1>{hasPassword() ? <LoginForm /> : <p>There is no password yet. Run <code>npm run admin:password</code> in the folder of the website, then load this page again.</p>}</main>;
++  return <main className="a-login"><Image src="/brand/mark.webp" alt="" width={72} height={72} /><h1>Dashboard</h1>{(await hasPassword()) ? <LoginForm /> : <p>There is no password yet. Run <code>npm run admin:password</code> in the folder of the website, then load this page again.</p>}</main>;
+ }
+diff --git a/src/app/api/calls/route.ts b/src/app/api/calls/route.ts
+deleted file mode 100644
+index a53d80a..0000000
+--- a/src/app/api/calls/route.ts
++++ /dev/null
+@@ -1,4 +0,0 @@
+-import { getPlan, freeDays } from "@/server/store";
+-/** The free call times. The forms ask for them when they open, so nobody sees a time that is already gone. */
+-export const dynamic = "force-dynamic";
+-export function GET() { return Response.json({ zone: getPlan().zone, days: freeDays() }, { headers: { "Cache-Control": "no-store" } }); }
+diff --git a/src/app/api/join/[kind]/route.ts b/src/app/api/join/[kind]/route.ts
+deleted file mode 100644
+index c541d9c..0000000
+--- a/src/app/api/join/[kind]/route.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-import { checkForm } from "@/forms/check";
+-import { todayIn } from "@/forms/time";
+-import { isKind, type Answers } from "@/forms/types";
+-import { addressOf, tooMany } from "@/server/limit";
+-import { addRequest, freeDays, getForm, getPlan } from "@/server/store";
+-
+-/** Receives a form: { answers, call, website }. Every rule is checked again here, because anybody can send anything to this address. */
+-export async function POST(req: Request, { params }: { params: Promise<{ kind: string }> }) {
+-  const { kind } = await params, say = (status: number, body: object = {}) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } }); if (!isKind(kind)) return say(404);
+-  if (!req.headers.get("content-type")?.startsWith("application/json")) return say(415); if (tooMany("join", addressOf(req.headers), 8, 10)) return say(429);
+-  const def = getForm(kind), plan = getPlan(); if (!def.on) return say(403); if (Number(req.headers.get("content-length") ?? 0) > 200_000) return say(413);
+-  let body: { answers?: unknown; call?: unknown; website?: unknown }; try { const t = await req.text(); if (t.length > 200_000) return say(413); body = JSON.parse(t); } catch { return say(400); }
+-  if (!body || typeof body !== "object" || !body.answers || typeof body.answers !== "object" || Array.isArray(body.answers)) return say(400); if (body.website) return say(200, { call: null }); /* only robots fill this one */
+-  const { errors, kept } = checkForm(def, body.answers as Answers, todayIn(plan.zone)), days = freeDays(), call = def.booking !== "off" && typeof body.call === "string" ? body.call : null;
+-  if (def.booking === "must" && !call && days.length) errors.call = "Please choose a time for your call"; if (Object.keys(errors).length) return say(422, { errors });
+-  const made = addRequest(kind, kept, call); if (made === "taken") return say(409, { days: freeDays() }); return say(200, { call: made.callAt, phone: made.phone });
+-}
+diff --git a/src/server/auth.ts b/src/server/auth.ts
+index e8fff5d..d3f8987 100644
+--- a/src/server/auth.ts
++++ b/src/server/auth.ts
+@@ -1,18 +1,12 @@
+ import "server-only";
+-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+ import { cookies } from "next/headers";
+ import { redirect } from "next/navigation";
+-import { db, hasDb } from "./db";
+-/** The login of the dashboard: one password, set with "npm run admin:password". Only its scrypt hash and hashes of the session keys are kept. */
+-const COOKIE = "phoenix_admin", DAYS = 7, hash = (t: string) => createHash("sha256").update(t).digest("hex");
+-const saved = () => (hasDb() ? (db().prepare("SELECT value FROM settings WHERE key = 'password'").get() as { value: string } | undefined)?.value : undefined);
+-export const hasPassword = () => !!saved();
++import { COOKIE, php } from "./php";
++export const hasPassword = () => php<boolean>("hasPassword");
+ export async function signIn(password: string) {
+-  const s = saved(); if (!s) return false; const [salt, want] = s.split(":").map((x) => Buffer.from(x, "hex")), got = await new Promise<Buffer>((ok, no) => scrypt(password.normalize("NFKC"), salt, 64, { N: 65536, r: 8, p: 1, maxmem: 128 * 1024 * 1024 }, (e, k) => (e ? no(e) : ok(k)))); if (got.length !== want.length || !timingSafeEqual(got, want)) return false;
+-  const token = randomBytes(32).toString("base64url"), ends = Date.now() + DAYS * 864e5; db().prepare("DELETE FROM sessions WHERE ends < ?").run(Date.now()); db().prepare("INSERT INTO sessions (token, ends) VALUES (?, ?)").run(hash(token), ends);
+-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "strict", secure: !!process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://"), path: "/admin", maxAge: DAYS * 86400 }); return true;
++  const token = await php<string | null>("login", { password }); if (!token) return false;
++  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "strict", secure: !!process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://"), path: "/admin", maxAge: 7 * 86400 }); return true;
+ }
+-export async function signOut() { const c = await cookies(), t = c.get(COOKIE)?.value; if (t) db().prepare("DELETE FROM sessions WHERE token = ?").run(hash(t)); c.set(COOKIE, "", { path: "/admin", maxAge: 0 }); }
+-export async function isAdmin() { const t = (await cookies()).get(COOKIE)?.value; return !!t && hasDb() && !!db().prepare("SELECT 1 FROM sessions WHERE token = ? AND ends > ?").get(hash(t), Date.now()); }
+-/** Every page and every action of the dashboard begins with this. */
++export async function signOut() { await php("logout").catch(() => {}); (await cookies()).set(COOKIE, "", { path: "/admin", maxAge: 0 }); }
++export async function isAdmin() { if (!(await cookies()).get(COOKIE)?.value) return false; try { return await php<boolean>("me"); } catch { return false; } }
+ export async function mustBeAdmin() { if (!(await isAdmin())) redirect("/admin/login"); }
+diff --git a/src/server/db.ts b/src/server/db.ts
+deleted file mode 100644
+index 4cbc5f1..0000000
+--- a/src/server/db.ts
++++ /dev/null
+@@ -1,22 +0,0 @@
+-import "server-only";
+-import { existsSync, mkdirSync } from "node:fs";
+-import { join } from "node:path";
+-import { DatabaseSync } from "node:sqlite";
+-/**
+- * The database of the dashboard: one SQLite file, DATA_DIR/phoenix.db (without DATA_DIR: the folder "data" next to package.json).
+- * It holds the forms, the call times, the requests and the login. The folder must survive a restart and a new version of the site, and needs a backup.
+- */
+-const dir = () => process.env.DATA_DIR || join(/* turbopackIgnore: true */ process.cwd(), "data"), file = () => join(/* turbopackIgnore: true */ dir(), "phoenix.db");
+-const kept = globalThis as unknown as { phoenixDb?: DatabaseSync };
+-export function db() {
+-  if (kept.phoenixDb) return kept.phoenixDb; mkdirSync(dir(), { recursive: true }); const d = new DatabaseSync(file(), { timeout: 5000 });
+-  d.exec(`PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;
+-    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+-    CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, ends INTEGER NOT NULL) STRICT;
+-    CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, answers TEXT NOT NULL, call_at TEXT, call_mins INTEGER, status TEXT NOT NULL DEFAULT 'new', note TEXT NOT NULL DEFAULT '') STRICT;
+-    CREATE UNIQUE INDEX IF NOT EXISTS one_call ON requests (call_at) WHERE call_at IS NOT NULL AND status <> 'cancelled';
+-    CREATE INDEX IF NOT EXISTS newest ON requests (created);`);
+-  return (kept.phoenixDb = d);
+-}
+-/** Reading a page must never create the file: while the site is being built there is none. */
+-export const hasDb = () => !!kept.phoenixDb || existsSync(file());
+diff --git a/src/server/php.ts b/src/server/php.ts
+new file mode 100644
+index 0000000..2042e87
+--- /dev/null
++++ b/src/server/php.ts
+@@ -0,0 +1,10 @@
++import "server-only";
++import { cookies } from "next/headers";
++export const COOKIE = "phoenix_admin";
++export const API = process.env.PHP_API_URL || "http://127.0.0.1:8000";
++export async function php<T>(fn: string, body: object = {}): Promise<T> {
++  const token = (await cookies()).get(COOKIE)?.value ?? "";
++  const r = await fetch(`${API}/internal/${fn}`, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Admin-Token": token }, body: JSON.stringify(body) });
++  if (!r.ok) throw new Error(`PHP ${fn}: ${r.status}`);
++  return (await r.json()).data as T;
++}
+diff --git a/src/server/store.ts b/src/server/store.ts
+index b381c0f..5bafc1e 100644
+--- a/src/server/store.ts
++++ b/src/server/store.ts
+@@ -1,55 +1,22 @@
+ import "server-only";
+-import { randomUUID } from "node:crypto";
+-import { FORMS, PLAN } from "@/forms/defaults";
+-import { openDays } from "@/forms/time";
+-import { formSchema, KINDS, planSchema, STATUS, type FormDef, type Kept, type Kind, type Plan, type Status } from "@/forms/types";
+-import { db, hasDb } from "./db";
++import { FORMS } from "@/forms/defaults";
++import { KINDS, type FormDef, type Kept, type Kind, type Plan, type Status } from "@/forms/types";
++import { API, php } from "./php";
+ 
+ export type Request = { id: string; kind: Kind; created: string; name: string; phone: string; answers: Kept[]; callAt: string | null; callMins: number | null; status: Status; note: string };
+-type Row = { id: string; kind: Kind; created: string; name: string; phone: string; answers: string; call_at: string | null; call_mins: number | null; status: Status; note: string };
+-const row = (r: unknown): Request => { const { call_at, call_mins, answers, ...x } = r as Row; return { ...x, answers: JSON.parse(answers), callAt: call_at, callMins: call_mins }; };
+-
+-function setting<T>(key: string, read: (v: unknown) => T, standard: T): T {
+-  if (!hasDb()) return standard; const r = db().prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | undefined; if (!r) return standard;
+-  try { return read(JSON.parse(r.value)); } catch (e) { console.error(`Setting "${key}" could not be read, using the standard one.`, (e as Error).message); return standard; }
++export async function getForm(kind: Kind): Promise<FormDef> {
++  try { const r = await fetch(`${API}/api/forms/${kind}`, { cache: "no-store" }); if (r.ok) return await r.json(); } catch {}
++  return FORMS[kind];
+ }
+-const put = (key: string, value: unknown) => db().prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(key, JSON.stringify(value));
+-export const getForm = (kind: Kind): FormDef => setting(`form:${kind}`, (v) => formSchema.parse(v), FORMS[kind]);
+-export const saveForm = (kind: Kind, def: FormDef) => { put(`form:${kind}`, def); };
+-export const getPlan = (): Plan => setting("plan", (v) => planSchema.parse(v), PLAN);
+-export const savePlan = (plan: Plan) => { put("plan", plan); };
+-/** The buttons on the website: one for each form that is open. */
++export const saveForm = (kind: Kind, value: FormDef) => php("saveForm", { kind, value });
++export const getPlan = () => php<Plan>("getPlan");
++export const savePlan = (value: Plan) => php("savePlan", { value });
+ export type Join = { kind: Kind; label: string; books: boolean };
+-export const getJoins = (): Join[] => KINDS.map((kind) => ({ kind, f: getForm(kind) })).filter((x) => x.f.on).map(({ kind, f }) => ({ kind, label: f.link, books: f.booking !== "off" }));
+-
+-/** The times that are still free. */
+-export function freeDays(now = Date.now()) {
+-  const taken = hasDb() ? (db().prepare("SELECT call_at AS at, call_mins AS mins FROM requests WHERE call_at > ? AND status <> 'cancelled'").all(new Date(now - 864e5).toISOString()) as { at: string; mins: number }[]) : []; return openDays(getPlan(), taken, now);
+-}
+-/** Keeps a request. "taken": somebody else was faster, or the time is no longer on offer. */
+-export function addRequest(kind: Kind, answers: Kept[], callAt: string | null): Request | "taken" {
+-  const d = db(), name = String(answers.find((a) => a.id === "name")?.value ?? answers.find((a) => a.type === "text")?.value ?? "No name"), phone = String(answers.find((a) => a.type === "phone")?.value ?? ""), r: Request = { id: randomUUID(), kind, created: new Date().toISOString(), name, phone, answers, callAt, callMins: callAt ? getPlan().length : null, status: "new", note: "" };
+-  d.exec("BEGIN IMMEDIATE");
+-  try {
+-    if (callAt && !freeDays().some((x) => x.times.includes(callAt))) { d.exec("ROLLBACK"); return "taken"; }
+-    d.prepare("INSERT INTO requests (id, kind, created, name, phone, answers, call_at, call_mins) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(r.id, kind, r.created, name, phone, JSON.stringify(answers), callAt, r.callMins); d.exec("COMMIT"); return r;
+-  } catch (e) { if (d.isTransaction) d.exec("ROLLBACK"); throw e; }
+-}
++export const getJoins = async (): Promise<Join[]> => (await Promise.all(KINDS.map(async (kind) => ({ kind, f: await getForm(kind) })))).filter((x) => x.f.on).map(({ kind, f }) => ({ kind, label: f.link, books: f.booking !== "off" }));
+ export const PAGE = 40;
+-export function listRequests({ kind, status, page = 1 }: { kind?: Kind; status?: Status; page?: number }) {
+-  const where = [kind && "kind = ?", status && "status = ?"].filter(Boolean).join(" AND ") || "1 = 1", args = [kind, status].filter((x): x is Kind & Status => !!x), d = db();
+-  return { total: (d.prepare(`SELECT count(*) AS n FROM requests WHERE ${where}`).get(...args) as { n: number }).n, rows: d.prepare(`SELECT * FROM requests WHERE ${where} ORDER BY created DESC LIMIT ? OFFSET ?`).all(...args, PAGE, (page - 1) * PAGE).map(row) };
+-}
+-/** Calls that are still to come, and calls whose time has come but that nobody has marked yet. */
+-export const nextCalls = () => db().prepare("SELECT * FROM requests WHERE status = 'new' AND call_at IS NOT NULL ORDER BY call_at LIMIT 100").all().map(row);
+-export const allRequests = (kind: Kind) => db().prepare("SELECT * FROM requests WHERE kind = ? ORDER BY created DESC").all(kind).map(row);
+-export const getRequest = (id: string) => { const r = db().prepare("SELECT * FROM requests WHERE id = ?").get(id); return r ? row(r) : null; };
+-/** False: the call cannot come back, because its time has been given to somebody else. */
+-export function updateRequest(id: string, status: Status, note: string) {
+-  const d = db(), r = getRequest(id); if (!r || !(status in STATUS)) return false; d.exec("BEGIN IMMEDIATE");
+-  try {
+-    if (r.status === "cancelled" && status !== "cancelled" && r.callAt) { const from = Date.parse(r.callAt), to = from + (r.callMins ?? 0) * 6e4, other = d.prepare("SELECT call_at AS at, call_mins AS mins FROM requests WHERE id <> ? AND call_at IS NOT NULL AND status <> 'cancelled'").all(id) as { at: string; mins: number }[]; if (other.some((o) => Date.parse(o.at) < to && Date.parse(o.at) + o.mins * 6e4 > from)) { d.exec("ROLLBACK"); return false; } }
+-    d.prepare("UPDATE requests SET status = ?, note = ? WHERE id = ?").run(status, note, id); d.exec("COMMIT"); return true;
+-  } catch (e) { if (d.isTransaction) d.exec("ROLLBACK"); throw e; }
+-}
+-export const deleteRequest = (id: string) => { db().prepare("DELETE FROM requests WHERE id = ?").run(id); };
++export const listRequests = (q: { kind?: Kind; status?: Status; page?: number }) => php<{ total: number; rows: Request[] }>("list", q);
++export const nextCalls = () => php<Request[]>("next");
++export const allRequests = (kind: Kind) => php<Request[]>("all", { kind });
++export const getRequest = (id: string) => php<Request | null>("get", { id });
++export const updateRequest = (id: string, status: Status, note: string) => php<boolean>("update", { id, status, note });
++export const deleteRequest = (id: string) => php("delete", { id });
