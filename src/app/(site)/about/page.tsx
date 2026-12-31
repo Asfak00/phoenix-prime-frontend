@@ -7,7 +7,7 @@ import { getJoins } from "@/server/store";
 
 export async function generateMetadata(): Promise<Metadata> { const { about } = await getContent(); return { title: about.hero.title, description: about.hero.text[0]?.slice(0, 160), alternates: { canonical: "/about" } }; }
 export default async function About() {
-  const joins = getJoins(), [{ about, mission, home, site }, team] = await Promise.all([getContent(), getTeam()]), [lead, ...more] = about.hero.text;
+  const joins = (await getJoins()), [{ about, mission, home, site }, team] = await Promise.all([getContent(), getTeam()]), [lead, ...more] = about.hero.text;
   return (
     <>
       <section className="scene about" data-stop="about" style={{ height: more.length ? undefined : "200svh" }}><div className="hold titled"><i className="shade is-low" data-veil="0.92" data-low="1" data-high="0.66" data-cue="-9 0.35s" aria-hidden />

@@ -7,7 +7,7 @@ import { getContent, getReviews, getServices, getTeam } from "@/content/source";
 import { getJoins } from "@/server/store";
 
 export default async function Home() {
-  const joins = getJoins(), [{ home, mission, about, site }, services, reviews, team] = await Promise.all([getContent(), getServices(), getReviews(), getTeam()]);
+  const joins = (await getJoins()), [{ home, mission, about, site }, services, reviews, team] = await Promise.all([getContent(), getServices(), getReviews(), getTeam()]);
   return (
     <>
       <section className="scene hero" data-stop="hero"><div className="hold titled"><i className="shade is-low" data-veil="0.9" data-low="1" data-high="0.7" data-cue="-9 0.3s" aria-hidden />

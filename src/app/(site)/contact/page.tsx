@@ -7,7 +7,7 @@ import { getJoins } from "@/server/store";
 
 export async function generateMetadata(): Promise<Metadata> { const { contact } = await getContent(); return { title: contact.hero.title, description: contact.hero.text, alternates: { canonical: "/contact" } }; }
 export default async function Contact() {
-  const { contact, site } = await getContent(), c = site.contact, tel = c.phone.replace(/[^\d+]/g, ""), joins = getJoins();
+  const { contact, site } = await getContent(), c = site.contact, tel = c.phone.replace(/[^\d+]/g, ""), joins = (await getJoins());
   return (
     <section className="scene contact" data-stop="contact"><i className="shade is-side" data-veil="0.93" data-cue="-9 9" aria-hidden />
       <div className="contact-in">

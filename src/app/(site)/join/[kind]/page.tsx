@@ -9,9 +9,9 @@ import { getForm } from "@/server/store";
 type Props = { params: Promise<{ kind: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => KINDS.map((kind) => ({ kind }));
-export async function generateMetadata({ params }: Props): Promise<Metadata> { const { kind } = await params; if (!isKind(kind)) return {}; const f = getForm(kind); return { title: f.title, description: f.text || undefined, alternates: { canonical: `/join/${kind}` } }; }
+export async function generateMetadata({ params }: Props): Promise<Metadata> { const { kind } = await params; if (!isKind(kind)) return {}; const f = (await getForm(kind)); return { title: f.title, description: f.text || undefined, alternates: { canonical: `/join/${kind}` } }; }
 export default async function JoinPage({ params }: Props) {
-  const { kind } = await params; if (!isKind(kind)) notFound(); const def = getForm(kind), { site } = await getContent(), { email } = site.contact;
+  const { kind } = await params; if (!isKind(kind)) notFound(); const def = (await getForm(kind)), { site } = await getContent(), { email } = site.contact;
   return (
     <section className="scene contact" data-stop="contact"><i className="shade is-side" data-veil="0.93" data-cue="-9 9" aria-hidden />
       <div className="contact-in is-join">
